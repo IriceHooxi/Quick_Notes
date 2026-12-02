@@ -118,7 +118,22 @@ const cvar = c => BASE_HEX[c] ? `var(--c-${c})` : HEXC.test(c) ? `color-mix(in o
 const colorName = c => (COLORS.find(x => x[0] === c) || MORE.find(x => x[0] === c) || [0, c])[1];
 const REPEATS = [['none', '不重复'], ['daily', '每天'], ['workdays', '工作日'], ['weekly', '每周']];
 const THEMES = [['xuan', '宣纸', '#f5efe3'], ['kraft', '牛皮', '#e6d4b4'], ['moon', '月白', '#f1f2ee'], ['ink', '夜墨', '#2a2723']];
-const DEF = { remind: 10, dayStart: 7, dayEnd: 23, theme: 'xuan', tz: 'system', miniView: 'list', days: 7, evClear: 0 };   // miniView：迷你卡片看待办列表还是日程方块；days：周视图一屏显示几天；evClear：日程方块的透明度（%）
+// 主题（质地）：纸笺 / 磨砂玻璃。玻璃有自己的四种底色，和纸色分开存，换回纸笺时还是原来的纸色
+const SKINS = [['paper', '纸笺'], ['glass', '磨砂玻璃']];
+const TONES = [
+  ['dawn', '晨雾', 'linear-gradient(135deg, #ffd5c6, #dcdcff 55%, #c9eee2)'],
+  ['sea', '海盐', 'linear-gradient(135deg, #bfe4f6, #d5ecff 50%, #c6f0e2)'],
+  ['dusk', '晚霞', 'linear-gradient(135deg, #ffc6a6, #f4b7d4 50%, #c9bbff)'],
+  ['night', '夜幕', 'linear-gradient(135deg, #2c3679, #47286a 55%, #0f4f5e)'],
+];
+// 字体：「自动」跟着主题走（纸笺用文楷，玻璃用系统黑体）；宋体只在设备上有宋体时才列出来
+const FONTS = [
+  ['auto', '自动', ''],
+  ['kai', '文楷', "'LXGW WenKai Screen', 'Noto Serif CJK SC', 'Source Han Serif SC', serif"],
+  ['hei', '黑体', "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', system-ui, sans-serif"],
+  ['song', '宋体', "'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif"],
+];
+const DEF = { remind: 10, dayStart: 7, dayEnd: 23, theme: 'xuan', skin: 'paper', tone: 'dawn', font: 'auto', tz: 'system', miniView: 'list', days: 7, evClear: 0 };   // miniView：迷你卡片看待办列表还是日程方块；days：周视图一屏显示几天；evClear：日程方块的透明度（%）
 const CLEAR_MAX = 80;   // 方块最透也留两成底色，不然和空白分不清
 const BOOT = window.__BOOT__ || {};
 const tzOK = BOOT.zones !== false;   // 原生层（Python）能不能按时区提醒；不能就只跟随系统
@@ -141,6 +156,10 @@ function normalize(d) {
   settings.pdays = clamp(Math.round(+settings.pdays) || 3, 1, 7);   // 手机上的周视图一屏几天（手机屏幕窄，默认 3 天）
   if (settings.pview !== 'week') settings.pview = 'card';            // 手机上次停在哪个视图：日（卡片）/ 周
   settings.evClear = clamp(Math.round((+settings.evClear || 0) / 5) * 5, 0, CLEAR_MAX);
+  if (!THEMES.some(x => x[0] === settings.theme)) settings.theme = 'xuan';
+  if (!SKINS.some(x => x[0] === settings.skin)) settings.skin = 'paper';
+  if (!TONES.some(x => x[0] === settings.tone)) settings.tone = 'dawn';
+  if (!FONTS.some(x => x[0] === settings.font)) settings.font = 'auto';
   const gone = {};   // 删除记录（同步用）：id → 删除时间
   if (d.gone && typeof d.gone === 'object') for (const [k, v] of Object.entries(d.gone)) if (v > 0) gone[k] = +v;
   return { version: 1, settings, events, tasks, memo: typeof d.memo === 'string' ? d.memo : '', memoMt: d.memoMt > 0 ? +d.memoMt : 0, gone, colorIdx: d.colorIdx | 0 };
@@ -1513,7 +1532,7 @@ function hexLch(hex) {
 // 自己调的范围：上浅下深、左灰右艳。太浅的颜色在纸上看不清，太深的在夜墨上看不清，所以两头都收一点
 const PAD = { L1: .78, L0: .36, C: .16 };
 // 夜墨纸色下，自定义颜色由 CSS 掺 28% 白（--c-keep: 72%，在 OKLab 里混）；调色盘自己画的颜色也照这样调亮，和方块上看到的一致
-const shownLch = (L, C) => document.documentElement.dataset.theme === 'ink' ? [.72 * L + .28, .72 * C] : [L, C];
+const shownLch = (L, C) => isDark() ? [.72 * L + .28, .72 * C] : [L, C];
 
 // 日程编辑浮层
 function evPopHTML(ev, date) {
@@ -1894,7 +1913,9 @@ function openSettings(page, anchor = $('#settingsBtn')) {
   const p = el(`<div class="pop pop-set">
     <div class="set-main">
     <h4>设置</h4>
-    <div class="set-row th-row"><span class="lab">纸色</span><div class="themes">${THEMES.map(([k, n, c]) => `<button class="th${s.theme === k ? ' on' : ''}" data-th="${k}" style="background:${c}"><span>${n}</span></button>`).join('')}</div></div>
+    <div class="set-row"><span class="lab">主题</span><div class="seg skin-seg">${SKINS.map(([k, n]) => `<button data-skin="${k}" class="${s.skin === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="set-row th-row"><span class="lab th-lab"></span><div class="themes"></div></div>
+    <div class="set-row"><span class="lab">字体</span><div class="seg font-seg">${FONTS.filter(([k]) => k !== 'song' || hasSong()).map(([k, n, f]) => `<button data-font="${k}" class="${s.font === k ? 'on' : ''}"${f ? ` style="font-family:${f.replace(/'/g, '&#39;')}"` : ''}${k === 'auto' ? ' title="跟着主题走：纸笺用文楷，磨砂玻璃用系统黑体"' : ''}>${n}</button>`).join('')}</div></div>
     <div class="set-row"><span class="lab">方块透明度</span><div class="rng"><span class="ev-pv" title="日程方块的样子"><i></i></span><input type="range" class="ev-clear nodrag" min="0" max="${CLEAR_MAX}" step="5" value="${s.evClear}"><b class="ecv"></b></div></div>
     <div class="set-row"><span class="lab">提前提醒</span><div class="seg rem-seg">${[0, 5, 10, 15, 30].map(v => `<button data-rem="${v}" class="${s.remind === v ? 'on' : ''}">${v ? v + ' 分' : '关'}</button>`).join('')}</div></div>
     ${web ? '<div class="set-row push-row"><span class="push-st"></span><button class="link push-go" hidden></button></div>' : ''}
@@ -1915,6 +1936,12 @@ function openSettings(page, anchor = $('#settingsBtn')) {
     </div>
   </div>`);
   const main = $('.set-main', p), tzp = $('.set-tz', p), q = $('.tz-q', p), list = $('.tz-list', p);
+  const paintColors = () => {   // 纸笺列纸色，玻璃列底色
+    const glass = s.skin === 'glass', cur = glass ? s.tone : s.theme;
+    $('.th-lab', p).textContent = glass ? '底色' : '纸色';
+    $('.themes', p).innerHTML = (glass ? TONES : THEMES).map(([k, n, c]) => `<button class="th${cur === k ? ' on' : ''}" data-th="${k}" style="background:${c}"><span>${n}</span></button>`).join('');
+  };
+  paintColors();
   $('.sync-st', p).textContent = syncText();
   if (web) setTimeout(paintPush);   // 浮层挂上页面后再填
   const rng = $('.ev-clear', p);
@@ -1969,12 +1996,28 @@ function openSettings(page, anchor = $('#settingsBtn')) {
     if (t.closest('.tz-back')) return showPage(false);
     const z = t.closest('[data-tz]');
     if (z) { setTz(z.dataset.tz); showPage(false); return; }
+    // 换主题、纸色 / 底色、字体：整个界面柔和地渐变过去
+    const morph = go => { if (motion && document.startViewTransition) document.startViewTransition(go).ready.catch(() => {}); else go(); };   // 连点时上一次过渡被打断，属正常
     const th = t.closest('[data-th]');
-    if (th) {   // 换纸色：整张纸柔和地渐变过去
-      const k = th.dataset.th, same = s.theme === k; s.theme = k; save();
-      const go = () => { applyTheme(); for (const x of $$('.th', p)) x.classList.toggle('on', x === th); };
-      if (motion && !same && document.startViewTransition) document.startViewTransition(go).ready.catch(() => {});   // 连点时上一次过渡被打断，属正常
-      else go();
+    if (th) {
+      const k = th.dataset.th, key = s.skin === 'glass' ? 'tone' : 'theme';
+      if (s[key] === k) return;
+      s[key] = k; save();
+      morph(() => { applyTheme(); for (const x of $$('.th', p)) x.classList.toggle('on', x === th); });
+      return;
+    }
+    const sk = t.closest('button[data-skin]');   // 只认按钮：<html> 上也有 data-skin / data-font
+    if (sk) {
+      if (s.skin === sk.dataset.skin) return;
+      s.skin = sk.dataset.skin; save();
+      morph(() => { applyTheme(); paintColors(); for (const x of $$('[data-skin]', p)) x.classList.toggle('on', x === sk); });
+      return;
+    }
+    const fo = t.closest('button[data-font]');
+    if (fo) {
+      if (s.font === fo.dataset.font) return;
+      s.font = fo.dataset.font; save();
+      morph(() => { applyTheme(); for (const x of $$('[data-font]', p)) x.classList.toggle('on', x === fo); });
       return;
     }
     const rem = t.closest('[data-rem]');
@@ -2004,9 +2047,34 @@ function openSettings(page, anchor = $('#settingsBtn')) {
   if (page === 'tz') showPage(true, false);
 }
 function applyTheme() {
-  const r = document.documentElement, k = 1 - (data.settings.evClear || 0) / 100;
-  r.dataset.theme = data.settings.theme || 'xuan';
+  const s = data.settings, r = document.documentElement, k = 1 - (s.evClear || 0) / 100, glass = s.skin === 'glass';
+  r.dataset.skin = glass ? 'glass' : 'paper';
+  r.dataset.theme = glass ? 'g-' + s.tone : s.theme;
+  const fk = s.font === 'auto' || (s.font === 'song' && !hasSong()) ? (glass ? 'hei' : 'kai') : s.font;
+  if (r.dataset.font !== fk) {   // 字换了，量过的字宽都作废：重新排日程块里的字、标签下划线
+    r.dataset.font = fk;
+    r.style.setProperty('--font', FONTS.find(x => x[0] === fk)[2]);
+    refont();
+  }
   r.style.setProperty('--ev-a', k * 100 + '%'); r.style.setProperty('--ev-k', k);   // 日程方块底色留几成
+  if (web) { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(r).getPropertyValue('--bar').trim() || m.content; }   // 手机浏览器顶栏的颜色跟着变
+}
+const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'ink' || t === 'g-night'; };
+// 设备上有没有宋体：用宋体排一串字，和等宽兜底字体比宽度；一样宽就是没有（iPhone 一般没有宋体，只列文楷、黑体）
+let songOK;
+function hasSong() {
+  if (songOK === undefined) {
+    const w = f => { tctx.font = `20px ${f}`; return tctx.measureText('笺 Agiw 0129 wmWM').width; }, base = w('monospace');
+    songOK = ["'Songti SC'", "'STSong'", "'Noto Serif CJK SC'", "'Source Han Serif SC'", "'SimSun'"].some(f => w(`${f}, monospace`) !== base);
+  }
+  return songOK;
+}
+let refontT = 0, booted = false;   // booted：启动时第一次排版完成之后才需要因换字重排
+function refont() {
+  if (!booted) return;
+  const go = () => { twCache.clear(); fontFam = ''; renderGrid(true); renderDayView(); moveInd(); reportDragSoon(); };
+  cancelAnimationFrame(refontT); refontT = requestAnimationFrame(go);
+  document.fonts && document.fonts.ready.then(go);   // 文楷是按需下载的网络字体：下完再量一次
 }
 
 // 提示条
@@ -2431,6 +2499,7 @@ function init() {
   new ResizeObserver(() => renderDayView()).observe($('#dvScroll'));
   addEventListener('resize', () => { moveInd(); reportDragSoon(); if (pop) placePop(pop.el, pop.rect, pop.prefer); });
   requestAnimationFrame(() => { fitHours(false); fitDays(true); renderGrid(true); moveInd(); reportDragSoon(); });
+  booted = true;
   document.fonts && document.fonts.ready.then(() => { twCache.clear(); fontFam = ''; renderGrid(true); renderDayView(); moveInd(); reportDragSoon(); });
   setTimeout(() => { tick(); setInterval(tick, 60000); }, 60300 - Date.now() % 60000);
   if (motion) $('#frame').animate([{ opacity: 0, transform: 'translateY(10px) scale(.99)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: EASE });
