@@ -858,13 +858,13 @@ body.web .rng input { width: 128px; height: 28px; }
   --c-zhu: #e0553f; --c-dai: #3d6cc2; --c-tai: #4f9a3a; --c-zhe: #d38a22;
   --c-zi: #9b5fb6; --c-qing: #1d978c; --c-mo: #5d606a;
   /* 一块玻璃由这几样叠成：底色（左上亮、右下淡）、左上角的反光、亮边、里面的高光、外面的影子、背景模糊 */
-  --g-fill: linear-gradient(140deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, .1) 55%, rgba(255, 255, 255, .2));
+  --g-fill: linear-gradient(140deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16) 55%, rgba(255, 255, 255, .26));
   --g-pop: linear-gradient(140deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .5) 55%, rgba(255, 255, 255, .6));
   --g-sheen: radial-gradient(80% 60% at 0% 0%, rgba(255, 255, 255, .32), transparent 60%);
   --g-rim: linear-gradient(135deg, #fff, rgba(255, 255, 255, .45) 18%, rgba(255, 255, 255, .08) 45%, rgba(255, 255, 255, .12) 70%, rgba(255, 255, 255, .8));
   --g-in: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 22px rgba(255, 255, 255, .16);
   --g-drop: 0 12px 34px rgba(var(--shadow-c), .16), 0 2px 6px rgba(var(--shadow-c), .06);
-  --g-blur: blur(20px) saturate(2);
+  --g-blur: blur(20px) saturate(1.6);
   --g-chip: rgba(255, 255, 255, .34);                                             /* 分段按钮、进度条的槽 */
   --g-knob: linear-gradient(rgba(255, 255, 255, .98), rgba(255, 255, 255, .8));    /* 分段按钮里选中的那一块 */
   --g-knob-sh: inset 0 1px 0 #fff, 0 0 0 .5px rgba(var(--shadow-c), .06), 0 3px 8px rgba(var(--shadow-c), .14);
@@ -872,32 +872,25 @@ body.web .rng input { width: 128px; height: 28px; }
   --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .55  0 0 0 .05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
 }
 /* 四种底色：每张壁纸三团有颜色的光斑 + 一团淡的，铺在一层柔和的渐变上 */
+/* 光斑颜色 --o1…--o5（淡一些，衬在字后面不抢眼）、底下的渐变 --wall-base；
+   主界面的光斑是 #wall 里五个会慢慢飘的圆（见下面），登录页用 --wall 画成静止的 */
 :root[data-theme="g-dawn"] {
-  --accent: #e5503a; --bar: #f6e4ec;
-  --wall: radial-gradient(circle at 88% 10%, #9b7bff 0 7vmax, transparent 17vmax),
-          radial-gradient(circle at 4% 56%, #ff7a9a 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 62% 100%, #ffb84d 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 80% 62%, rgba(110, 231, 183, .85) 0 5vmax, transparent 14vmax),
-          radial-gradient(circle at 38% 30%, rgba(87, 205, 255, .7) 0 5vmax, transparent 15vmax),
-          linear-gradient(160deg, #fbe2e8, #e8e4ff 55%, #d9f2ea);
+  --accent: #e5503a; --bar: #f8eef2;
+  --o1: rgba(170, 150, 255, .5); --o2: rgba(255, 150, 175, .45); --o3: rgba(255, 200, 120, .45);
+  --o4: rgba(130, 225, 190, .42); --o5: rgba(130, 205, 255, .42);
+  --wall-base: linear-gradient(160deg, #fbeef0, #f0eeff 55%, #e8f6f1);
 }
 :root[data-theme="g-sea"] {
-  --accent: #1a6fe0; --bar: #ddeefa;
-  --wall: radial-gradient(circle at 88% 10%, #4fb3ff 0 7vmax, transparent 17vmax),
-          radial-gradient(circle at 4% 56%, #3fd6ae 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 62% 100%, #8b93ff 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 80% 62%, rgba(120, 200, 255, .85) 0 5vmax, transparent 14vmax),
-          radial-gradient(circle at 38% 30%, rgba(255, 208, 120, .6) 0 5vmax, transparent 15vmax),
-          linear-gradient(160deg, #dcf1fb, #e2e9ff 55%, #dcf5ec);
+  --accent: #1a6fe0; --bar: #eaf5fb;
+  --o1: rgba(110, 190, 255, .46); --o2: rgba(90, 215, 185, .42); --o3: rgba(150, 160, 255, .42);
+  --o4: rgba(140, 210, 255, .42); --o5: rgba(255, 215, 150, .4);
+  --wall-base: linear-gradient(160deg, #e9f6fc, #eceffe 55%, #e7f7f0);
 }
 :root[data-theme="g-dusk"] {
-  --accent: #d63d6a; --bar: #fbe2e2;
-  --wall: radial-gradient(circle at 88% 10%, #ff7f5a 0 7vmax, transparent 17vmax),
-          radial-gradient(circle at 4% 56%, #ee5ea8 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 62% 100%, #9b7bff 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 80% 62%, rgba(255, 170, 90, .8) 0 5vmax, transparent 14vmax),
-          radial-gradient(circle at 38% 30%, rgba(255, 214, 110, .65) 0 5vmax, transparent 15vmax),
-          linear-gradient(160deg, #ffe4d9, #fadcec 55%, #e7dfff);
+  --accent: #d63d6a; --bar: #fdf0ec;
+  --o1: rgba(255, 150, 115, .46); --o2: rgba(240, 130, 185, .42); --o3: rgba(170, 150, 255, .42);
+  --o4: rgba(255, 185, 120, .4); --o5: rgba(255, 220, 140, .4);
+  --wall-base: linear-gradient(160deg, #fff0ea, #fbe9f2 55%, #efeaff);
 }
 :root[data-theme="g-night"] {
   --paper: #1a1d29; --paper-2: #212433; --paper-hi: #282c3b;
@@ -919,15 +912,26 @@ body.web .rng input { width: 128px; height: 28px; }
   --g-knob: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .18));
   --g-knob-sh: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 8px rgba(0, 0, 0, .3);
   --ev-base: rgba(24, 26, 42, .45);
-  --wall: radial-gradient(circle at 88% 10%, #5b4fe0 0 7vmax, transparent 17vmax),
-          radial-gradient(circle at 4% 56%, #b0306f 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 62% 100%, #0f8f84 0 6vmax, transparent 16vmax),
-          radial-gradient(circle at 80% 62%, rgba(40, 110, 230, .7) 0 5vmax, transparent 14vmax),
-          radial-gradient(circle at 38% 30%, rgba(120, 60, 220, .5) 0 5vmax, transparent 15vmax),
-          linear-gradient(160deg, #0b0e1a, #141030 55%, #0a1a22);
+  --o1: rgba(91, 79, 224, .5); --o2: rgba(176, 48, 111, .4); --o3: rgba(15, 143, 132, .4);
+  --o4: rgba(40, 110, 230, .36); --o5: rgba(120, 60, 220, .32);
+  --wall-base: linear-gradient(160deg, #0b0e1a, #141030 55%, #0a1a22);
 }
-/* 壁纸：按窗口固定 */
-:root[data-skin="glass"] .frame, :root[data-skin="glass"] .login { background: var(--noise), var(--wall); background-attachment: fixed; }
+:root[data-skin="glass"] {
+  --wall: radial-gradient(circle at 88% 10%, var(--o1), transparent 26vmax), radial-gradient(circle at 4% 56%, var(--o2), transparent 24vmax),
+          radial-gradient(circle at 62% 100%, var(--o3), transparent 24vmax), radial-gradient(circle at 80% 62%, var(--o4), transparent 22vmax),
+          radial-gradient(circle at 38% 30%, var(--o5), transparent 22vmax), var(--wall-base);
+}
+/* 壁纸：底下一层渐变按窗口固定；光斑在 #wall 里，压在所有内容下面 */
+:root[data-skin="glass"] .frame { background: var(--noise), var(--wall-base); background-attachment: fixed; }
+:root[data-skin="glass"] .login { background: var(--noise), var(--wall); }
+#wall { display: none; }
+:root[data-skin="glass"] #wall { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+#wall i { position: absolute; width: 52vmax; height: 52vmax; margin: -26vmax 0 0 -26vmax; border-radius: 50%; will-change: transform; }
+#wall i:nth-child(1) { left: 88%; top: 10%; background: radial-gradient(closest-side, var(--o1), transparent); }
+#wall i:nth-child(2) { left: 4%; top: 56%; background: radial-gradient(closest-side, var(--o2), transparent); }
+#wall i:nth-child(3) { left: 62%; top: 100%; background: radial-gradient(closest-side, var(--o3), transparent); }
+#wall i:nth-child(4) { left: 80%; top: 62%; width: 44vmax; height: 44vmax; margin: -22vmax 0 0 -22vmax; background: radial-gradient(closest-side, var(--o4), transparent); }
+#wall i:nth-child(5) { left: 38%; top: 30%; width: 44vmax; height: 44vmax; margin: -22vmax 0 0 -22vmax; background: radial-gradient(closest-side, var(--o5), transparent); }
 :root[data-skin="glass"] .frame::after { display: none; }
 :root[data-skin="glass"] .seal-logo {
   border-radius: 8px; transform: none;

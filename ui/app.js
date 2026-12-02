@@ -121,10 +121,10 @@ const THEMES = [['xuan', '宣纸', '#f5efe3'], ['kraft', '牛皮', '#e6d4b4'], [
 // 主题（质地）：纸笺 / 磨砂玻璃。玻璃有自己的四种底色，和纸色分开存，换回纸笺时还是原来的纸色
 const SKINS = [['paper', '纸笺'], ['glass', '磨砂玻璃']];
 const TONES = [
-  ['dawn', '晨光', 'radial-gradient(circle at 78% 22%, #a28cff 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #ff8fa8 0 18%, transparent 46%), linear-gradient(160deg, #fbe7ea, #ece9ff 55%, #dff3ee)'],
-  ['sea', '海盐', 'radial-gradient(circle at 78% 22%, #5fbfff 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #4fdcb6 0 18%, transparent 46%), linear-gradient(160deg, #e3f4fb, #e6ecff 55%, #e2f7ef)'],
-  ['dusk', '晚霞', 'radial-gradient(circle at 78% 22%, #ff8a65 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #f06bb0 0 18%, transparent 46%), linear-gradient(160deg, #ffe9df, #fbe1ef 55%, #ebe4ff)'],
-  ['night', '夜幕', 'radial-gradient(circle at 78% 22%, #5b4fe0 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #b0306f 0 18%, transparent 46%), linear-gradient(160deg, #0b0e1a, #141030 55%, #0a1a22)'],
+  ['dawn', '晨光', 'radial-gradient(circle at 78% 22%, #c4b6ff, transparent 58%), radial-gradient(circle at 18% 80%, #ffbccb, transparent 56%), linear-gradient(160deg, #fbeef0, #f0eeff 55%, #e8f6f1)'],
+  ['sea', '海盐', 'radial-gradient(circle at 78% 22%, #9fd2ff, transparent 58%), radial-gradient(circle at 18% 80%, #97e6d0, transparent 56%), linear-gradient(160deg, #e9f6fc, #eceffe 55%, #e7f7f0)'],
+  ['dusk', '晚霞', 'radial-gradient(circle at 78% 22%, #ffbea6, transparent 58%), radial-gradient(circle at 18% 80%, #f6b2d4, transparent 56%), linear-gradient(160deg, #fff0ea, #fbe9f2 55%, #efeaff)'],
+  ['night', '夜幕', 'radial-gradient(circle at 78% 22%, #4a40b8, transparent 58%), radial-gradient(circle at 18% 80%, #8a2a5c, transparent 56%), linear-gradient(160deg, #0b0e1a, #141030 55%, #0a1a22)'],
 ];
 // 字体：「自动」跟着主题走（纸笺用文楷，玻璃用系统黑体）。
 // 文楷、宋体是自带的网络字体（ui/fonts，用到哪些字才下载哪一片），哪台设备上都一样；黑体用系统的（电脑上思源黑体，iPhone 上苹方）。
@@ -135,7 +135,7 @@ const FONTS = [
   ['hei', '黑体', "'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', system-ui, sans-serif"],
   ['song', '宋体', "'Noto Serif SC', serif"],
 ];
-const DEF = { remind: 10, dayStart: 7, dayEnd: 23, theme: 'xuan', skin: 'paper', tone: 'dawn', font: 'auto', tz: 'system', miniView: 'list', days: 7, evClear: 0 };   // miniView：迷你卡片看待办列表还是日程方块；days：周视图一屏显示几天；evClear：日程方块的透明度（%）
+const DEF = { remind: 10, dayStart: 7, dayEnd: 23, theme: 'xuan', skin: 'paper', tone: 'dawn', font: 'auto', flow: true, tz: 'system', miniView: 'list', days: 7, evClear: 0 };   // miniView：迷你卡片看待办列表还是日程方块；days：周视图一屏显示几天；evClear：日程方块的透明度（%）
 const CLEAR_MAX = 80;   // 方块最透也留两成底色，不然和空白分不清
 const BOOT = window.__BOOT__ || {};
 const tzOK = BOOT.zones !== false;   // 原生层（Python）能不能按时区提醒；不能就只跟随系统
@@ -162,6 +162,7 @@ function normalize(d) {
   if (!SKINS.some(x => x[0] === settings.skin)) settings.skin = 'paper';
   if (!TONES.some(x => x[0] === settings.tone)) settings.tone = 'dawn';
   if (!FONTS.some(x => x[0] === settings.font)) settings.font = 'auto';
+  settings.flow = settings.flow !== false;   // 玻璃主题的背景光斑慢慢飘（默认开）
   const gone = {};   // 删除记录（同步用）：id → 删除时间
   if (d.gone && typeof d.gone === 'object') for (const [k, v] of Object.entries(d.gone)) if (v > 0) gone[k] = +v;
   return { version: 1, settings, events, tasks, memo: typeof d.memo === 'string' ? d.memo : '', memoMt: d.memoMt > 0 ? +d.memoMt : 0, gone, colorIdx: d.colorIdx | 0 };
@@ -1921,6 +1922,7 @@ function openSettings(page, anchor = $('#settingsBtn')) {
     <h4>设置</h4>
     <div class="set-row"><span class="lab">主题</span><div class="seg skin-seg">${SKINS.map(([k, n]) => `<button data-skin="${k}" class="${s.skin === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <div class="set-row th-row"><span class="lab th-lab"></span><div class="themes"></div></div>
+    <div class="set-row flow-row"${s.skin === 'glass' ? '' : ' hidden'}><span class="lab">光斑缓慢流动</span><button class="switch flow-sw${s.flow ? ' on' : ''}" title="玻璃后面的光斑像屏保一样慢慢飘；在操作时会先停下"></button></div>
     <div class="set-row"><span class="lab">字体</span><div class="seg font-seg">${FONTS.map(([k, n, f]) => `<button data-font="${k}" class="${s.font === k ? 'on' : ''}"${f ? ` style="font-family:${f.replace(/'/g, '&#39;')}"` : ''}${k === 'auto' ? ' title="跟着主题走：纸笺用文楷，磨砂玻璃用系统黑体"' : ''}>${n}</button>`).join('')}</div></div>
     <div class="set-row"><span class="lab">方块透明度</span><div class="rng"><span class="ev-pv" title="日程方块的样子"><i></i></span><input type="range" class="ev-clear nodrag" min="0" max="${CLEAR_MAX}" step="5" value="${s.evClear}"><b class="ecv"></b></div></div>
     <div class="set-row"><span class="lab">提前提醒</span><div class="seg rem-seg">${[0, 5, 10, 15, 30].map(v => `<button data-rem="${v}" class="${s.remind === v ? 'on' : ''}">${v ? v + ' 分' : '关'}</button>`).join('')}</div></div>
@@ -1945,6 +1947,7 @@ function openSettings(page, anchor = $('#settingsBtn')) {
   const paintColors = () => {   // 纸笺列纸色，玻璃列底色
     const glass = s.skin === 'glass', cur = glass ? s.tone : s.theme;
     $('.th-lab', p).textContent = glass ? '底色' : '纸色';
+    $('.flow-row', p).hidden = !glass;
     $('.themes', p).innerHTML = (glass ? TONES : THEMES).map(([k, n, c]) => `<button class="th${cur === k ? ' on' : ''}" data-th="${k}" style="background:${c}"><span>${n}</span></button>`).join('');
   };
   paintColors();
@@ -2044,6 +2047,8 @@ function openSettings(page, anchor = $('#settingsBtn')) {
       save(); fitHours(false); renderGrid(true);
       return;
     }
+    const fsw = t.closest('.flow-sw');
+    if (fsw) { s.flow = !s.flow; save(); fsw.classList.toggle('on', s.flow); applyFlow(); return; }
     if (t.closest('.switch')) { ui.autostart = !ui.autostart; t.closest('.switch').classList.toggle('on', ui.autostart); send('setAutostart', { on: ui.autostart }); return; }
     if (t.closest('.open-data')) { send('openDataDir'); if (!native) toast('预览模式下数据保存在浏览器里'); }
     if (t.closest('.sync-now')) { syncNow(); return; }
@@ -2063,9 +2068,51 @@ function applyTheme() {
     refont();
   }
   r.style.setProperty('--ev-a', k * 100 + '%'); r.style.setProperty('--ev-k', k);   // 日程方块底色留几成
+  applyFlow();
   if (web) { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(r).getPropertyValue('--bar').trim() || m.content; }   // 手机浏览器顶栏的颜色跟着变
 }
 const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'ink' || t === 'g-night'; };
+// 玻璃主题的背景光斑：像屏保一样，几团光斑在玻璃后面慢慢飘到随机的地方。
+// 光斑本身只改 transform，很便宜；真正的开销是每块玻璃都要把后面变了的内容重新模糊一遍（实测按每秒 60 帧动，
+// 这台电脑要占一个核的近三成）。光斑一秒才挪几个像素，所以只每秒挪 10 次（每次不到 1 像素，看不出一跳一跳），
+// 开销就小了好几倍；另外在操作（点、滑、滚、打字）时先停下，停手 1.5 秒再接着飘；切到后台时停；
+// 系统设了「减少动态效果」或设置里关掉就不动
+const FL = { on: false, busy: false, orbs: [], legs: [], timer: 0, idleT: 0, pausedAt: 0 };
+const FLOW_MS = 100;
+function initFlow() {
+  const w = el('<div id="wall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>');
+  $('#frame').prepend(w); FL.orbs = [...w.children];
+  const hush = () => {
+    if (!FL.on) return;
+    FL.busy = true; flowPlay();
+    clearTimeout(FL.idleT); FL.idleT = setTimeout(() => { FL.busy = false; flowPlay(); }, 1500);
+  };
+  for (const t of ['pointerdown', 'wheel', 'scroll', 'touchmove', 'keydown']) document.addEventListener(t, hush, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', flowPlay);
+}
+function flowPlay() {
+  const go = FL.on && !FL.busy && !document.hidden;
+  if (go && !FL.timer) {
+    if (FL.pausedAt) { const d = performance.now() - FL.pausedAt; for (const l of FL.legs) if (l) l.t0 += d; FL.pausedAt = 0; }   // 停下的这段时间不算，接着原来的路走
+    flowTick(); FL.timer = setInterval(flowTick, FLOW_MS);
+  } else if (!go && FL.timer) { clearInterval(FL.timer); FL.timer = 0; FL.pausedAt = performance.now(); }
+}
+function flowTick() {
+  const now = performance.now(), f = $('#frame'), R = Math.max(f.clientWidth, f.clientHeight) * .16;
+  const rnd = () => [(Math.random() * 2 - 1) * R, (Math.random() * 2 - 1) * R, .85 + Math.random() * .3];
+  FL.orbs.forEach((o, i) => {
+    let l = FL.legs[i];
+    // 一段路：从现在的位置飘到附近随机的一点，24–40 秒，缓进缓出；到了再挑下一点
+    if (!l || now >= l.t0 + l.dur) l = FL.legs[i] = { from: l ? l.to : [0, 0, 1], to: rnd(), t0: now, dur: 24000 + Math.random() * 16000 };
+    const t = (now - l.t0) / l.dur, k = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+    const q = l.from.map((v, j) => v + (l.to[j] - v) * k);
+    o.style.transform = `translate(${q[0].toFixed(1)}px, ${q[1].toFixed(1)}px) scale(${q[2].toFixed(3)})`;
+  });
+}
+function applyFlow() {
+  const on = motion && data.settings.skin === 'glass' && data.settings.flow;
+  if (on !== FL.on) { FL.on = on; flowPlay(); }
+}
 let refontT = 0, booted = false;   // booted：启动时第一次排版完成之后才需要因换字重排
 function refont() {
   if (!booted) return;
@@ -2387,7 +2434,7 @@ function init() {
     prevDay: I.left, nextDay: I.right, dayBtn: I.day, pinBtn2: I.pin, expandBtn: I.expand, closeBtn2: I.close, syncInd: I.cloud, setBtn2: I.set };
   for (const [id, svg] of Object.entries(icons)) $('#' + id).innerHTML = svg;
   restamp();   // 以启动时的数据为基准，之后的改动才算本机修改
-  applyTheme(); buildGrid();
+  initFlow(); applyTheme(); buildGrid();
   if (BOOT.opaque) document.body.classList.add('opaque');
   document.body.classList.toggle('mini', ui.mini);
   $('#todoHead').toggleAttribute('data-drag', ui.mini);
