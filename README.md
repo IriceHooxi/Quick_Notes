@@ -22,8 +22,8 @@
 - **常驻后台**：关闭只是隐藏；顶栏托盘图标随时唤出；迷你卡片可置顶在所有工作区
 - **随记**：一页横线纸，随手记点什么
 - **颜色**：七种基本色之外，调色盘里还有十二种传统色，也能自己调（色相、深浅、鲜艳）；设置里可以调日程方块的透明度
-- **主题**：纸笺（宣纸 / 牛皮 / 月白 / 夜墨四种纸色）或磨砂玻璃（晨雾 / 海盐 / 晚霞 / 夜幕四种底色）
-- **字体**：文楷 / 黑体 / 宋体（设备上有宋体时）；默认跟着主题走
+- **主题**：纸笺（宣纸 / 牛皮 / 月白 / 夜墨四种纸色）或磨砂玻璃（晨光 / 海盐 / 晚霞 / 夜幕四种底色：彩色光斑透过玻璃糊开，亮边、高光、弹出卡片时一道光扫过）
+- **字体**：文楷 / 黑体 / 宋体；默认跟着主题走。文楷、宋体自带，手机上也一样
 - **删除可撤销**；数据每日自动备份
 
 ## 安装
@@ -110,6 +110,7 @@ syncmerge.py         同步合并规则（桌面端与同步服务器共用；ap
 ui/                  界面（HTML / CSS / JS，无框架）；手机网页版也用它
 server/              同步服务器、手机网页版构建脚本、部署脚本（见 server/README.md）
   fonts/wenkai/      霞鹜文楷屏幕阅读版（SIL OFL 1.1，见 OFL.txt）
+  fonts/notoserif/   思源宋体（Noto Serif SC）常规体，来自 @fontsource/noto-serif-sc（SIL OFL 1.1，见 OFL.txt）
 assets/              图标；修改 jian.svg 后运行 make_icons.py 重新生成 PNG
 install.sh           从源码安装启动器
 packaging/build.sh   构建发行包（.deb 与源码 tar.gz）到 dist/
@@ -119,9 +120,9 @@ packaging/build.sh   构建发行包（.deb 与源码 tar.gz）到 dist/
 
 ## 致谢
 
-界面字体：[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)（SIL Open Font License 1.1）。
+界面字体：[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)、[思源宋体 Noto Serif SC](https://github.com/notofonts/noto-cjk)（均为 SIL Open Font License 1.1）。
 
 ## 许可证
 
 本项目代码以 [MIT 许可证](LICENSE) 发布。
-`ui/fonts/wenkai/` 中的字体文件不属于 MIT 范围，仍遵循 SIL Open Font License 1.1（见该目录下的 `OFL.txt`）。
+`ui/fonts/wenkai/`、`ui/fonts/notoserif/` 中的字体文件不属于 MIT 范围，仍遵循 SIL Open Font License 1.1（见各自目录下的 `OFL.txt`）。

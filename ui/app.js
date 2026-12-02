@@ -121,17 +121,19 @@ const THEMES = [['xuan', '宣纸', '#f5efe3'], ['kraft', '牛皮', '#e6d4b4'], [
 // 主题（质地）：纸笺 / 磨砂玻璃。玻璃有自己的四种底色，和纸色分开存，换回纸笺时还是原来的纸色
 const SKINS = [['paper', '纸笺'], ['glass', '磨砂玻璃']];
 const TONES = [
-  ['dawn', '晨雾', 'linear-gradient(135deg, #ffd5c6, #dcdcff 55%, #c9eee2)'],
-  ['sea', '海盐', 'linear-gradient(135deg, #bfe4f6, #d5ecff 50%, #c6f0e2)'],
-  ['dusk', '晚霞', 'linear-gradient(135deg, #ffc6a6, #f4b7d4 50%, #c9bbff)'],
-  ['night', '夜幕', 'linear-gradient(135deg, #2c3679, #47286a 55%, #0f4f5e)'],
+  ['dawn', '晨光', 'radial-gradient(circle at 78% 22%, #a28cff 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #ff8fa8 0 18%, transparent 46%), linear-gradient(160deg, #fbe7ea, #ece9ff 55%, #dff3ee)'],
+  ['sea', '海盐', 'radial-gradient(circle at 78% 22%, #5fbfff 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #4fdcb6 0 18%, transparent 46%), linear-gradient(160deg, #e3f4fb, #e6ecff 55%, #e2f7ef)'],
+  ['dusk', '晚霞', 'radial-gradient(circle at 78% 22%, #ff8a65 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #f06bb0 0 18%, transparent 46%), linear-gradient(160deg, #ffe9df, #fbe1ef 55%, #ebe4ff)'],
+  ['night', '夜幕', 'radial-gradient(circle at 78% 22%, #5b4fe0 0 22%, transparent 48%), radial-gradient(circle at 18% 80%, #b0306f 0 18%, transparent 46%), linear-gradient(160deg, #0b0e1a, #141030 55%, #0a1a22)'],
 ];
-// 字体：「自动」跟着主题走（纸笺用文楷，玻璃用系统黑体）；宋体只在设备上有宋体时才列出来
+// 字体：「自动」跟着主题走（纸笺用文楷，玻璃用系统黑体）。
+// 文楷、宋体是自带的网络字体（ui/fonts，用到哪些字才下载哪一片），哪台设备上都一样；黑体用系统的（电脑上思源黑体，iPhone 上苹方）。
+// 名字的先后有讲究：电脑上的 WebKitGTK 遇到没装的字体名，会被系统悄悄换成默认黑体（不往后找），所以电脑上有的字体名要排在最前面
 const FONTS = [
   ['auto', '自动', ''],
-  ['kai', '文楷', "'LXGW WenKai Screen', 'Noto Serif CJK SC', 'Source Han Serif SC', serif"],
-  ['hei', '黑体', "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', system-ui, sans-serif"],
-  ['song', '宋体', "'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif"],
+  ['kai', '文楷', "'LXGW WenKai Screen', 'Noto Serif CJK SC', serif"],
+  ['hei', '黑体', "'Noto Sans CJK SC', 'Source Han Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', system-ui, sans-serif"],
+  ['song', '宋体', "'Noto Serif SC', serif"],
 ];
 const DEF = { remind: 10, dayStart: 7, dayEnd: 23, theme: 'xuan', skin: 'paper', tone: 'dawn', font: 'auto', tz: 'system', miniView: 'list', days: 7, evClear: 0 };   // miniView：迷你卡片看待办列表还是日程方块；days：周视图一屏显示几天；evClear：日程方块的透明度（%）
 const CLEAR_MAX = 80;   // 方块最透也留两成底色，不然和空白分不清
@@ -616,7 +618,11 @@ let colw = 0, colAnim = 0, tipT = 0;
 const gutW = () => $('#gutter').offsetWidth || 50;
 const firstVis = () => colw ? Math.round(scroller.scrollLeft / colw) : 0;
 const startFor = i => clamp(i - ((ui.days - 1) >> 1), 0, 7 - ui.days);   // 让第 i 天大致居中时，最左边是哪天
-function setColW(w) { colw = w; $('#week').style.setProperty('--colw', w + 'px'); }
+function setColW(w) {
+  colw = w; const wk = $('#week');
+  wk.style.setProperty('--colw', w + 'px');
+  wk.classList.toggle('hx', w * 7 > scroller.clientWidth - gutW() + 1);   // 一屏放不下 7 天、能横向滚：时间刻度要盖住滚到底下的几天
+}
 function scrollX(x) { scroller.scrollLeft = x; $('#daysHead').scrollLeft = scroller.scrollLeft; }   // 星期栏同一帧跟上，不等 scroll 事件
 function fitDays(reset) {   // 窗口宽度变了：重算列宽，最左边还是原来那天
   const W = scroller.clientWidth - gutW(); if (W <= 0) return;
@@ -1915,7 +1921,7 @@ function openSettings(page, anchor = $('#settingsBtn')) {
     <h4>设置</h4>
     <div class="set-row"><span class="lab">主题</span><div class="seg skin-seg">${SKINS.map(([k, n]) => `<button data-skin="${k}" class="${s.skin === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
     <div class="set-row th-row"><span class="lab th-lab"></span><div class="themes"></div></div>
-    <div class="set-row"><span class="lab">字体</span><div class="seg font-seg">${FONTS.filter(([k]) => k !== 'song' || hasSong()).map(([k, n, f]) => `<button data-font="${k}" class="${s.font === k ? 'on' : ''}"${f ? ` style="font-family:${f.replace(/'/g, '&#39;')}"` : ''}${k === 'auto' ? ' title="跟着主题走：纸笺用文楷，磨砂玻璃用系统黑体"' : ''}>${n}</button>`).join('')}</div></div>
+    <div class="set-row"><span class="lab">字体</span><div class="seg font-seg">${FONTS.map(([k, n, f]) => `<button data-font="${k}" class="${s.font === k ? 'on' : ''}"${f ? ` style="font-family:${f.replace(/'/g, '&#39;')}"` : ''}${k === 'auto' ? ' title="跟着主题走：纸笺用文楷，磨砂玻璃用系统黑体"' : ''}>${n}</button>`).join('')}</div></div>
     <div class="set-row"><span class="lab">方块透明度</span><div class="rng"><span class="ev-pv" title="日程方块的样子"><i></i></span><input type="range" class="ev-clear nodrag" min="0" max="${CLEAR_MAX}" step="5" value="${s.evClear}"><b class="ecv"></b></div></div>
     <div class="set-row"><span class="lab">提前提醒</span><div class="seg rem-seg">${[0, 5, 10, 15, 30].map(v => `<button data-rem="${v}" class="${s.remind === v ? 'on' : ''}">${v ? v + ' 分' : '关'}</button>`).join('')}</div></div>
     ${web ? '<div class="set-row push-row"><span class="push-st"></span><button class="link push-go" hidden></button></div>' : ''}
@@ -2050,7 +2056,7 @@ function applyTheme() {
   const s = data.settings, r = document.documentElement, k = 1 - (s.evClear || 0) / 100, glass = s.skin === 'glass';
   r.dataset.skin = glass ? 'glass' : 'paper';
   r.dataset.theme = glass ? 'g-' + s.tone : s.theme;
-  const fk = s.font === 'auto' || (s.font === 'song' && !hasSong()) ? (glass ? 'hei' : 'kai') : s.font;
+  const fk = s.font === 'auto' ? (glass ? 'hei' : 'kai') : s.font;
   if (r.dataset.font !== fk) {   // 字换了，量过的字宽都作废：重新排日程块里的字、标签下划线
     r.dataset.font = fk;
     r.style.setProperty('--font', FONTS.find(x => x[0] === fk)[2]);
@@ -2060,15 +2066,6 @@ function applyTheme() {
   if (web) { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(r).getPropertyValue('--bar').trim() || m.content; }   // 手机浏览器顶栏的颜色跟着变
 }
 const isDark = () => { const t = document.documentElement.dataset.theme; return t === 'ink' || t === 'g-night'; };
-// 设备上有没有宋体：用宋体排一串字，和等宽兜底字体比宽度；一样宽就是没有（iPhone 一般没有宋体，只列文楷、黑体）
-let songOK;
-function hasSong() {
-  if (songOK === undefined) {
-    const w = f => { tctx.font = `20px ${f}`; return tctx.measureText('笺 Agiw 0129 wmWM').width; }, base = w('monospace');
-    songOK = ["'Songti SC'", "'STSong'", "'Noto Serif CJK SC'", "'Source Han Serif SC'", "'SimSun'"].some(f => w(`${f}, monospace`) !== base);
-  }
-  return songOK;
-}
 let refontT = 0, booted = false;   // booted：启动时第一次排版完成之后才需要因换字重排
 function refont() {
   if (!booted) return;

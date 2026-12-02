@@ -90,6 +90,11 @@ Copyright: 2021-2026 LXGW (霞鹜)
 License: OFL-1.1
  The full license text is in /usr/share/jian/ui/fonts/wenkai/OFL.txt
 
+Files: ui/fonts/notoserif/*
+Copyright: Google Inc. (Noto Serif SC, via @fontsource/noto-serif-sc)
+License: OFL-1.1
+ The full license text is in /usr/share/jian/ui/fonts/notoserif/OFL.txt
+
 License: $LIC_NAME
 $LIC_TEXT
 EOF

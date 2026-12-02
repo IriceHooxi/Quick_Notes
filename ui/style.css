@@ -843,134 +843,208 @@ body.web .rng input { width: 128px; height: 28px; }
 .login-err { min-height: 20px; font-size: 13px; color: var(--accent); }
 
 /* ══════════════ 磨砂玻璃主题（data-skin="glass"，四种底色 data-theme="g-*"） ══════════════
-   底下一张柔和的彩色“壁纸”，上面的卡片是半透明的白（夜幕是半透明的深色），边上一圈细亮线；
-   弹出的卡片、提示条用真正的背景模糊（backdrop-filter），压在内容上能看出后面糊开的颜色。
-   周视图、待办分组这些大块面板不做背景模糊：底下本来就是柔和的渐变，模糊了也看不出区别，还费电 */
+   底下是一张彩色壁纸（几团柔和的光斑），上面的面板都是一块块玻璃：
+   - 背景模糊（backdrop-filter）：透过玻璃看到的光斑糊开、颜色更饱和，玻璃外面的还是清楚的；
+   - 光从左上角照过来：边上一圈亮边（左上最亮、右下次亮、中间几乎看不见），顶上一道高光，左上角一片反光；
+   - 日程方块像有颜色的果冻玻璃：上半截亮一些，底下透出颜色的影子；
+   - 弹出的卡片出现时，一道光从左往右扫过去。 */
 :root[data-skin="glass"] {
   --radius: 18px;
   --paper: #f3f4f8; --paper-2: #e9ebf1; --paper-hi: #fbfbfd;
-  --ink: #1d1d22; --ink-2: #5c5e68; --ink-3: #9a9ca8;
-  --rule: rgba(60, 64, 90, .13); --rule-2: rgba(60, 64, 90, .065);
-  --wash: rgba(60, 64, 90, .045); --hover: rgba(60, 64, 90, .075);
-  --shadow-c: 40, 46, 80;
-  --c-zhu: #e0553f; --c-dai: #3d6cc2; --c-tai: #5c9a40; --c-zhe: #d38a22;
+  --ink: #1b1c22; --ink-2: #4b4d58; --ink-3: #7c7f8c;
+  --rule: rgba(50, 54, 80, .13); --rule-2: rgba(50, 54, 80, .065);
+  --wash: rgba(50, 54, 80, .045); --hover: rgba(50, 54, 80, .075);
+  --shadow-c: 40, 40, 90;
+  --c-zhu: #e0553f; --c-dai: #3d6cc2; --c-tai: #4f9a3a; --c-zhe: #d38a22;
   --c-zi: #9b5fb6; --c-qing: #1d978c; --c-mo: #5d606a;
-  --glass: rgba(255, 255, 255, .5);         /* 面板 */
-  --glass-hi: rgba(250, 250, 253, .78);     /* 弹出的卡片（后面糊开以后再透一点颜色上来；太透了字会和后面打架） */
-  --glass-line: rgba(255, 255, 255, .8);    /* 边上的细亮线 */
-  --glass-edge: inset 0 0 0 .5px var(--glass-line), 0 1px 2px rgba(var(--shadow-c), .04), 0 6px 18px rgba(var(--shadow-c), .06);
-  --blur: blur(26px) saturate(1.7);
+  /* 一块玻璃由这几样叠成：底色（左上亮、右下淡）、左上角的反光、亮边、里面的高光、外面的影子、背景模糊 */
+  --g-fill: linear-gradient(140deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, .1) 55%, rgba(255, 255, 255, .2));
+  --g-pop: linear-gradient(140deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, .5) 55%, rgba(255, 255, 255, .6));
+  --g-sheen: radial-gradient(80% 60% at 0% 0%, rgba(255, 255, 255, .32), transparent 60%);
+  --g-rim: linear-gradient(135deg, #fff, rgba(255, 255, 255, .45) 18%, rgba(255, 255, 255, .08) 45%, rgba(255, 255, 255, .12) 70%, rgba(255, 255, 255, .8));
+  --g-in: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 22px rgba(255, 255, 255, .16);
+  --g-drop: 0 12px 34px rgba(var(--shadow-c), .16), 0 2px 6px rgba(var(--shadow-c), .06);
+  --g-blur: blur(20px) saturate(2);
+  --g-chip: rgba(255, 255, 255, .34);                                             /* 分段按钮、进度条的槽 */
+  --g-knob: linear-gradient(rgba(255, 255, 255, .98), rgba(255, 255, 255, .8));    /* 分段按钮里选中的那一块 */
+  --g-knob-sh: inset 0 1px 0 #fff, 0 0 0 .5px rgba(var(--shadow-c), .06), 0 3px 8px rgba(var(--shadow-c), .14);
+  --ev-base: rgba(255, 255, 255, .55);                                            /* 日程方块的颜色掺多少白 */
   --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .55  0 0 0 .05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
 }
+/* 四种底色：每张壁纸三团有颜色的光斑 + 一团淡的，铺在一层柔和的渐变上 */
 :root[data-theme="g-dawn"] {
-  --accent: #e5553e; --bar: #f2f0f5;
-  --wall: radial-gradient(70% 55% at 4% 0%, #ffd3c3, transparent 70%), radial-gradient(60% 60% at 100% 8%, #d9d9ff, transparent 70%),
-          radial-gradient(70% 60% at 0% 100%, #c8eedf, transparent 72%), radial-gradient(60% 60% at 100% 100%, #f8d9ec, transparent 70%), #f2f0f5;
+  --accent: #e5503a; --bar: #f6e4ec;
+  --wall: radial-gradient(circle at 88% 10%, #9b7bff 0 7vmax, transparent 17vmax),
+          radial-gradient(circle at 4% 56%, #ff7a9a 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 62% 100%, #ffb84d 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 80% 62%, rgba(110, 231, 183, .85) 0 5vmax, transparent 14vmax),
+          radial-gradient(circle at 38% 30%, rgba(87, 205, 255, .7) 0 5vmax, transparent 15vmax),
+          linear-gradient(160deg, #fbe2e8, #e8e4ff 55%, #d9f2ea);
 }
 :root[data-theme="g-sea"] {
-  --accent: #1f6fe0; --bar: #ecf3f7;
-  --wall: radial-gradient(70% 55% at 0% 0%, #bde2f7, transparent 70%), radial-gradient(60% 60% at 100% 10%, #d3dfff, transparent 70%),
-          radial-gradient(70% 60% at 0% 100%, #c2efdd, transparent 72%), radial-gradient(60% 60% at 100% 100%, #fdeed3, transparent 70%), #ecf3f7;
+  --accent: #1a6fe0; --bar: #ddeefa;
+  --wall: radial-gradient(circle at 88% 10%, #4fb3ff 0 7vmax, transparent 17vmax),
+          radial-gradient(circle at 4% 56%, #3fd6ae 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 62% 100%, #8b93ff 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 80% 62%, rgba(120, 200, 255, .85) 0 5vmax, transparent 14vmax),
+          radial-gradient(circle at 38% 30%, rgba(255, 208, 120, .6) 0 5vmax, transparent 15vmax),
+          linear-gradient(160deg, #dcf1fb, #e2e9ff 55%, #dcf5ec);
 }
 :root[data-theme="g-dusk"] {
-  --accent: #d6416c; --bar: #f6ecf0;
-  --wall: radial-gradient(70% 55% at 0% 0%, #ffc4a2, transparent 70%), radial-gradient(60% 60% at 100% 8%, #f2b3d3, transparent 70%),
-          radial-gradient(70% 60% at 0% 100%, #ffe1a6, transparent 72%), radial-gradient(60% 60% at 100% 100%, #c7b7ff, transparent 70%), #f6ecf0;
+  --accent: #d63d6a; --bar: #fbe2e2;
+  --wall: radial-gradient(circle at 88% 10%, #ff7f5a 0 7vmax, transparent 17vmax),
+          radial-gradient(circle at 4% 56%, #ee5ea8 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 62% 100%, #9b7bff 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 80% 62%, rgba(255, 170, 90, .8) 0 5vmax, transparent 14vmax),
+          radial-gradient(circle at 38% 30%, rgba(255, 214, 110, .65) 0 5vmax, transparent 15vmax),
+          linear-gradient(160deg, #ffe4d9, #fadcec 55%, #e7dfff);
 }
 :root[data-theme="g-night"] {
   --paper: #1a1d29; --paper-2: #212433; --paper-hi: #282c3b;
-  --ink: #f1f1f6; --ink-2: #a8abbc; --ink-3: #6f7286;
+  --ink: #f2f2f7; --ink-2: #b0b3c4; --ink-3: #7b7f93;
   --rule: rgba(255, 255, 255, .12); --rule-2: rgba(255, 255, 255, .055);
   --wash: rgba(255, 255, 255, .04); --hover: rgba(255, 255, 255, .08);
-  --accent: #ff7565; --shadow-c: 0, 0, 0; --bar: #0e1119;
+  --accent: #ff7565; --shadow-c: 0, 0, 0; --bar: #0b0e1a;
   --c-zhu: #f07b64; --c-dai: #7fa3e6; --c-tai: #8fc06e; --c-zhe: #e6ab55;
   --c-zi: #bf90dc; --c-qing: #55c1b4; --c-mo: #a3a6b4;
   --c-keep: 72%;
-  --glass: rgba(36, 39, 56, .5); --glass-hi: rgba(30, 33, 47, .8); --glass-line: rgba(255, 255, 255, .1);
-  --glass-edge: inset 0 0 0 .5px var(--glass-line), 0 8px 22px rgba(0, 0, 0, .22);
-  --wall: radial-gradient(70% 55% at 0% 0%, #2c3780, transparent 72%), radial-gradient(60% 60% at 100% 8%, #48256a, transparent 70%),
-          radial-gradient(70% 60% at 0% 100%, #0e4b59, transparent 72%), radial-gradient(60% 60% at 100% 100%, #3b1d47, transparent 70%), #0d1018;
+  --g-fill: linear-gradient(140deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, .08));
+  --g-pop: linear-gradient(140deg, rgba(50, 54, 78, .8), rgba(30, 33, 50, .72) 55%, rgba(40, 44, 64, .76));
+  --g-sheen: radial-gradient(90% 70% at 0% 0%, rgba(255, 255, 255, .12), transparent 60%);
+  --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .18) 18%, rgba(255, 255, 255, .03) 45%, rgba(255, 255, 255, .05) 70%, rgba(255, 255, 255, .3));
+  --g-in: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 22px rgba(255, 255, 255, .03);
+  --g-drop: 0 14px 36px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .2);
+  --g-blur: blur(22px) saturate(1.6) brightness(.9);
+  --g-chip: rgba(255, 255, 255, .1);
+  --g-knob: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .18));
+  --g-knob-sh: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 8px rgba(0, 0, 0, .3);
+  --ev-base: rgba(24, 26, 42, .45);
+  --wall: radial-gradient(circle at 88% 10%, #5b4fe0 0 7vmax, transparent 17vmax),
+          radial-gradient(circle at 4% 56%, #b0306f 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 62% 100%, #0f8f84 0 6vmax, transparent 16vmax),
+          radial-gradient(circle at 80% 62%, rgba(40, 110, 230, .7) 0 5vmax, transparent 14vmax),
+          radial-gradient(circle at 38% 30%, rgba(120, 60, 220, .5) 0 5vmax, transparent 15vmax),
+          linear-gradient(160deg, #0b0e1a, #141030 55%, #0a1a22);
 }
-/* 壁纸：按窗口固定（电脑上时间刻度也铺同一张，才接得上） */
+/* 壁纸：按窗口固定 */
 :root[data-skin="glass"] .frame, :root[data-skin="glass"] .login { background: var(--noise), var(--wall); background-attachment: fixed; }
 :root[data-skin="glass"] .frame::after { display: none; }
-:root[data-skin="glass"] .seal-logo { border-radius: 8px; transform: none; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
-:root[data-skin="glass"] .grp-h .dot { border-radius: 50%; transform: none; }
+:root[data-skin="glass"] .seal-logo {
+  border-radius: 8px; transform: none;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 62%, #fff), var(--accent) 62%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 .5px rgba(255, 255, 255, .3), 0 3px 10px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+:root[data-skin="glass"] .grp-h .dot { border-radius: 50%; transform: none; box-shadow: 0 0 6px var(--c); }
 
-/* 电脑：周视图是一整块玻璃，右边的待办直接摆在壁纸上，每组一张小卡片 */
+/* 一块玻璃：周视图（电脑）、待办每组、随记、日程方块视图 */
+:root[data-skin="glass"] body:not(.web) #week, :root[data-skin="glass"] .todo-body .grp,
+:root[data-skin="glass"] .dv-scroll, :root[data-skin="glass"] .memo {
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  box-shadow: var(--g-in), var(--g-drop);
+}
+:root[data-skin="glass"] body:not(.web) #week, :root[data-skin="glass"] .todo-body .grp, :root[data-skin="glass"] .dv-scroll { background: var(--g-sheen), var(--g-fill); }
+/* 亮边：一圈 1px 的渐变，用遮罩把中间挖空 */
+:root[data-skin="glass"] body:not(.web) #week::before, :root[data-skin="glass"] .todo-body .grp::before {
+  content: ''; position: absolute; inset: 0; z-index: 9; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: var(--g-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+/* 电脑：周视图是一整块玻璃，右边的待办直接摆在壁纸上，每组一块小玻璃 */
 :root[data-skin="glass"] body:not(.web):not(.mini) #main { padding: 0 12px 12px; }
 :root[data-skin="glass"] .spine { width: 12px; background: none; }
 :root[data-skin="glass"] .spine::before { display: none; }
-:root[data-skin="glass"] body:not(.web) #week { background: var(--glass); border-radius: 18px; box-shadow: var(--glass-edge); padding-top: 6px; }
+:root[data-skin="glass"] body:not(.web) #week { position: relative; border-radius: 20px; padding-top: 6px; }
 :root[data-skin="glass"] body:not(.web):not(.mini) #todo { padding: 2px 0 0 4px; }
-/* 时间刻度钉在左边，横向滚动时要盖住滚过去的几天：电脑上铺同一张壁纸再叠一层面板的白，和后面严丝合缝；
-   手机上 Safari 不认 background-attachment: fixed，改成背景模糊，滚过去的几天糊成一片 */
-:root[data-skin="glass"] body:not(.web) .gutter, :root[data-skin="glass"] body:not(.web) .corner {
-  background: linear-gradient(var(--glass), var(--glass)), var(--noise), var(--wall); background-attachment: fixed; background-position: 0 0;
-}
-:root[data-skin="glass"] body.web .gutter, :root[data-skin="glass"] body.web .corner {
-  background: color-mix(in srgb, var(--paper) 30%, transparent);
+/* 时间刻度钉在左边，一屏放不下 7 天能横向滚时（#week.hx），要盖住滚到它底下的几天：
+   手机上周视图直接铺在壁纸上，用背景模糊，滚过去的几天糊成一片；
+   电脑上周视图本身已经是一块模糊的玻璃，玻璃里再套模糊会糊出一块灰斑，改用一层半透明的白 */
+:root[data-skin="glass"] .gutter, :root[data-skin="glass"] .corner { background: transparent; }
+:root[data-skin="glass"] body.web #week.hx .gutter, :root[data-skin="glass"] body.web #week.hx .corner {
+  background: color-mix(in srgb, var(--paper) 62%, transparent);   /* 底色厚一点：滚动容器里的模糊不是每个浏览器都画，画不出来也盖得住后面的字 */
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
 }
+:root[data-skin="glass"] body:not(.web) #week.hx .gutter, :root[data-skin="glass"] body:not(.web) #week.hx .corner { background: color-mix(in srgb, var(--paper-hi) 80%, transparent); }
 :root[data-skin="glass"] .now-lbl, :root[data-skin="glass"] .dv-now .lbl { background: var(--paper-hi); border-radius: 6px; }
-:root[data-skin="glass"] .ev { border-radius: 4px 9px 9px 4px; }
-
-/* 待办：每组一张玻璃卡片；随记、日程方块视图也各是一张 */
-:root[data-skin="glass"] .todo-body { margin: 0 -6px; padding: 6px 6px 40px; }
-:root[data-skin="glass"] .todo-body .grp {
-  background: var(--glass); border-radius: 16px; padding: 8px 12px 6px; margin-bottom: 10px;
-  box-shadow: inset 0 0 0 .5px var(--glass-line), 0 1px 3px rgba(var(--shadow-c), .06);
+/* 日程方块：有颜色的果冻玻璃。写成 :where()，选中、拖动、虚影这些状态原来的样式照样盖得过它 */
+:where(:root[data-skin="glass"]) .ev, :where(:root[data-skin="glass"]) .fx-wash, :where(:root[data-skin="glass"]) .ev-pv i {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, calc(.42 * var(--ev-k))), rgba(255, 255, 255, 0) 50%),
+    color-mix(in srgb, color-mix(in srgb, var(--c) var(--ev-mix, 32%), var(--ev-base)) var(--ev-a), transparent);
 }
+:where(:root[data-skin="glass"]) .ev {
+  border-radius: 5px 10px 10px 5px;
+  box-shadow: inset 3px 0 0 var(--c), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 .5px color-mix(in srgb, var(--c) 40%, rgba(255, 255, 255, .5)),
+              0 4px 12px -2px color-mix(in srgb, var(--c) 32%, transparent);
+}
+:where(:root[data-skin="glass"]) .ev.live { --ev-mix: 46%; }
+:root[data-theme="g-night"] .ev-pv i, :root[data-theme="g-night"] .ev { --ev-mix: 40%; }
+
+/* 待办：每组一块玻璃；随记、日程方块视图也各是一块 */
+:root[data-skin="glass"] .todo-body { margin: 0 -8px; padding: 6px 8px 40px; }
+:root[data-skin="glass"] .todo-body .grp { position: relative; border-radius: 18px; padding: 9px 13px 7px; margin-bottom: 12px; }
 :root[data-skin="glass"] .todo-body .grp.flash { animation-name: grpflashG; }
-@keyframes grpflashG { 25% { background: color-mix(in srgb, var(--c, var(--accent)) 18%, var(--glass)); } }
-:root[data-skin="glass"] .memo { background-color: var(--glass); border-radius: 16px; padding: 6px 12px 30px; box-shadow: inset 0 0 0 .5px var(--glass-line); }
-:root[data-skin="glass"] .dv-scroll { background: var(--glass); border-radius: 16px; box-shadow: inset 0 0 0 .5px var(--glass-line); margin-top: 4px; }
+@keyframes grpflashG { 25% { box-shadow: var(--g-in), var(--g-drop), 0 0 0 1.5px color-mix(in srgb, var(--c, var(--accent)) 60%, transparent), 0 0 24px color-mix(in srgb, var(--c, var(--accent)) 45%, transparent); } }
+:root[data-skin="glass"] .memo { background-color: rgba(255, 255, 255, .3); border-radius: 18px; padding: 8px 14px 30px; }
+:root[data-theme="g-night"] .memo { background-color: rgba(255, 255, 255, .06); }
+:root[data-skin="glass"] .dv-scroll { border-radius: 18px; margin-top: 4px; }
 :root[data-skin="glass"] .tl.sorting > .task.dragging { background: var(--paper-hi); }
+:root[data-skin="glass"] .progress .bar { background: var(--g-chip); box-shadow: inset 0 1px 1px rgba(var(--shadow-c), .1); }
+:root[data-skin="glass"] .progress .bar i { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 50%, #fff), var(--accent)); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
 
-/* 待办 / 随记：iOS 分段控件，白色小块滑过去 */
-:root[data-skin="glass"] .tabs { border-bottom: 0; gap: 0; padding: 2px; border-radius: 10px; background: rgba(118, 118, 128, .13); margin: 2px 0 8px; }
-:root[data-skin="glass"] .tabs button { flex: 1; position: relative; z-index: 1; padding: 4px 0; font-size: 13.5px; letter-spacing: .06em; color: var(--ink-2); }
+/* 待办 / 随记、设置里的分段按钮：玻璃槽里一块亮晶晶的滑块 */
+:root[data-skin="glass"] .tabs { border-bottom: 0; gap: 0; padding: 3px; border-radius: 12px; margin: 2px 0 10px; }
+:root[data-skin="glass"] .tabs, :root[data-skin="glass"] .seg { background: var(--g-chip); box-shadow: inset 0 1px 2px rgba(var(--shadow-c), .1), inset 0 0 0 .5px rgba(255, 255, 255, .35); }
+:root[data-skin="glass"] .tabs button { flex: 1; position: relative; z-index: 1; padding: 5px 0; font-size: 13.5px; letter-spacing: .06em; color: var(--ink-2); }
 :root[data-skin="glass"] .tabs button.on { color: var(--ink); }
-:root[data-skin="glass"] .tabs .ind { top: 2px; bottom: 2px; height: auto; border-radius: 8px; background: var(--paper-hi); box-shadow: 0 2px 6px rgba(var(--shadow-c), .12), 0 0 0 .5px rgba(var(--shadow-c), .05); }
+:root[data-skin="glass"] .tabs .ind, :root[data-skin="glass"] .seg button.on { background: var(--g-knob); box-shadow: var(--g-knob-sh); }
+:root[data-skin="glass"] .tabs .ind { top: 3px; bottom: 3px; height: auto; border-radius: 9px; }
 
-/* 弹出的卡片：真正的磨砂玻璃 */
+/* 弹出的卡片：厚一点的玻璃，后面糊开；出现时一道光从左往右扫过去 */
 :root[data-skin="glass"] .pop {
-  background: var(--glass-hi);
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  border-radius: 16px;
-  box-shadow: inset 0 0 0 .5px var(--glass-line), 0 18px 46px rgba(var(--shadow-c), .2), 0 2px 8px rgba(var(--shadow-c), .08);
+  background: var(--g-sheen), var(--g-pop);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9); backdrop-filter: blur(30px) saturate(1.9);
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), inset 1px 0 0 rgba(255, 255, 255, .4), inset 0 -1px 0 rgba(255, 255, 255, .25),
+              inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 24px 60px rgba(var(--shadow-c), .24), 0 4px 14px rgba(var(--shadow-c), .1);
 }
-:root[data-skin="glass"] body.web .pop { border-radius: 22px; }
-/* 电脑版（WebKitGTK）实测不画背景模糊：卡片调得更实一些，后面的字不会透上来打架 */
-:root[data-skin="glass"] body:not(.web) .pop { background: color-mix(in srgb, var(--paper-hi) 93%, transparent); }
+:root[data-theme="g-night"] .pop {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 1px 0 0 rgba(255, 255, 255, .08), inset 0 0 0 .5px rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .45);
+}
+:root[data-skin="glass"] body.web .pop { border-radius: 24px; }
+:root[data-skin="glass"] .pop::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .5) 48%, rgba(255, 255, 255, .15) 52%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  animation: glint 1s .12s cubic-bezier(.3, .6, .3, 1) both;
+}
+@keyframes glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+:root[data-theme="g-night"] .pop::after { opacity: .35; }
 :root[data-theme="g-night"] #layer > .scrim { background: rgba(0, 0, 0, .38); }
 :root[data-skin="glass"] .set-row, :root[data-skin="glass"] .keys, :root[data-skin="glass"] .confirm-row,
 :root[data-skin="glass"] .pop-note, :root[data-skin="glass"] .tz-note { border-top-style: solid; border-top-width: .5px; }
 :root[data-skin="glass"] .pop-sec i { border-top-style: solid; }
-:root[data-skin="glass"] .seg { background: rgba(118, 118, 128, .13); }
-:root[data-skin="glass"] .seg button.on { box-shadow: 0 2px 6px rgba(var(--shadow-c), .12), 0 0 0 .5px rgba(var(--shadow-c), .05); }
-:root[data-theme="g-night"] .seg, :root[data-theme="g-night"] .tabs { background: rgba(118, 118, 128, .24); }
-:root[data-theme="g-night"] .seg button.on, :root[data-theme="g-night"] .tabs .ind { background: rgba(255, 255, 255, .18); }
 :root[data-skin="glass"] .btn { border-radius: 10px; }
-:root[data-skin="glass"] .btn.solid { background: var(--accent); color: #fff; }
+:root[data-skin="glass"] .btn.solid { background: var(--accent); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 10px color-mix(in srgb, var(--accent) 35%, transparent); }
 :root[data-skin="glass"] .switch.on { background: #34c759; }
 :root[data-skin="glass"] .th { border-radius: 9px; }
 :root[data-skin="glass"] .tm-in:focus, :root[data-skin="glass"] .tz-q:focus { background: var(--paper-hi); }
 
-/* 提示条：深色磨砂 */
+/* 提示条：深色玻璃 */
 :root[data-skin="glass"] .toast {
   background: rgba(30, 32, 44, .62); color: #fff; border-radius: 14px;
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 10px 30px rgba(var(--shadow-c), .25);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 .5px rgba(255, 255, 255, .12), 0 10px 30px rgba(var(--shadow-c), .25);
 }
 :root[data-skin="glass"] .toast button { color: color-mix(in srgb, var(--accent) 55%, #fff); }
 :root[data-theme="g-night"] .toast { background: rgba(78, 82, 102, .55); }
-:root[data-skin="glass"] .login-pw { background: var(--glass-hi); border-color: var(--glass-line); }
+:root[data-skin="glass"] .login-pw { background: var(--g-pop); border-color: rgba(255, 255, 255, .6); }
 
-/* 不支持背景模糊的老系统：卡片、提示条改成几乎不透明，字照样看得清 */
+/* 不支持背景模糊的老系统：玻璃改成几乎不透明，字照样看得清 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root[data-skin="glass"] .pop { background: var(--paper-hi); }
-  :root[data-skin="glass"] body.web .gutter, :root[data-skin="glass"] body.web .corner { background: var(--paper); }
+  :root[data-skin="glass"] #week.hx .gutter, :root[data-skin="glass"] #week.hx .corner { background: var(--paper); }
+  :root[data-skin="glass"] .todo-body .grp, :root[data-skin="glass"] .dv-scroll, :root[data-skin="glass"] body:not(.web) #week { background: var(--g-sheen), var(--g-fill), color-mix(in srgb, var(--paper) 60%, transparent); }
 }
 
 @media (prefers-reduced-motion: reduce) {

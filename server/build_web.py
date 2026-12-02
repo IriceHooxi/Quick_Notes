@@ -159,7 +159,7 @@ def main():
     }, ensure_ascii=False, indent=1))
     for s in (180, 192, 512):
         icon(out, s)
-    files = ['./', 'index.html', f'style.css{q}', f'web-boot.js{q}', f'app.js{q}', 'fonts/wenkai/wenkai.css',
+    files = ['./', 'index.html', f'style.css{q}', f'web-boot.js{q}', f'app.js{q}', 'fonts/wenkai/wenkai.css', 'fonts/notoserif/notoserif.css',
              'manifest.webmanifest', 'icon-180.png', 'icon-192.png']
     write(out, 'sw.js', SW % {'build': build, 'files': json.dumps(files)})
     print(f'笺 v{ver} 手机网页版 · 构建 {build} → {out}')
