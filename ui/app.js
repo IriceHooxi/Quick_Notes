@@ -1229,10 +1229,11 @@ function editText(tx, tap) {
   if (!tx || tx.isContentEditable) return;
   const id = tx.closest('.task').dataset.id, orig = tx.textContent;
   tx.contentEditable = 'plaintext-only'; tx.focus();
-  // 电脑上双击：全选，直接重打；手机上点一下：光标落在点的地方（全选会弹出系统的拷贝菜单，改一个字也不方便）
-  const r = tap && document.caretRangeFromPoint && document.caretRangeFromPoint(tap.clientX, tap.clientY), sel = getSelection();
-  if (r && tx.contains(r.startContainer)) { sel.removeAllRanges(); sel.addRange(r); }
-  else if (tap) { sel.selectAllChildren(tx); sel.collapseToEnd(); }
+  // 电脑上双击：全选，直接重打；手机上点一下：光标放在文字末尾，接着写或往前删（全选会弹出系统的拷贝菜单，改一个字也得全部重打）。
+  // iOS 点完之后可能自己再摆一次光标（摆到点的地方或选中一个词），所以过一小会儿再放回末尾一次
+  const sel = getSelection();
+  const atEnd = () => { const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); sel.removeAllRanges(); sel.addRange(r); };
+  if (tap) { atEnd(); setTimeout(() => { if (document.activeElement === tx) atEnd(); }, 80); }
   else sel.selectAllChildren(tx);
   let done = false;
   const finish = ok => {
@@ -1904,7 +1905,7 @@ function openSettings(page, anchor = $('#settingsBtn')) {
     ${web ? '<div class="set-row"><span class="lab">这台设备</span><button class="link logout">退出登录</button></div>' : `<div class="set-row"><span class="lab">开机后在后台待命</span><button class="switch${ui.autostart ? ' on' : ''}" title="登录后自动在后台启动，以便准时提醒"></button></div>
     <div class="set-row"><span class="lab">数据</span><button class="link open-data">打开数据文件夹</button></div>`}
     <div class="keys"><kbd>←</kbd><kbd>→</kbd>翻周　<kbd>T</kbd>回到今天　<kbd>N</kbd>新待办<br><kbd>M</kbd>迷你卡片　<kbd>P</kbd>置顶　<kbd>Ctrl</kbd>+<kbd>Z</kbd>撤销<br><kbd>Esc</kbd>隐藏到后台　<kbd>Ctrl</kbd>+<kbd>Q</kbd>彻底退出</div>
-    <div class="ver">笺 v${esc(BOOT.version || 'dev')}</div>
+    <div class="ver">笺 v${esc(BOOT.version || 'dev')}${web && window.__WEB__.build ? ` · ${esc(String(window.__WEB__.build))}` : ''}</div>
     </div>
     <div class="set-tz" hidden>
       <div class="tz-top"><button class="ib tz-back" title="返回设置">${I.left}</button><h4>时区</h4></div>
@@ -2434,10 +2435,18 @@ function init() {
   setTimeout(() => { tick(); setInterval(tick, 60000); }, 60300 - Date.now() % 60000);
   if (motion) $('#frame').animate([{ opacity: 0, transform: 'translateY(10px) scale(.99)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: EASE });
   if (web) {   // 手机：离线可用（Service Worker 缓存界面），打开、回到前台、联网时同步，开着时每分钟一次
-    let stale = false;   // 服务器上有了新版本：等下次回到前台时自动刷新（数据都已存在本机）
+    // 服务器上有了新版本（新的 Service Worker 接管）：刚打开、还没动过就直接换成新版；已经在用了就提示一下，
+    // 也会在下次回到前台时自动刷新（数据都已存在本机）。以前只靠“回到前台”，要切两次后台才换得上新版
+    let stale = false, touched = false;
+    document.addEventListener('pointerdown', () => { touched = true; }, { capture: true, once: true });
     if ('serviceWorker' in navigator) {
       const hadSW = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) stale = true; });
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadSW || stale) return;
+        stale = true;
+        if (!touched && !pop && !drag && document.activeElement === document.body) { if (saveT) flush(); location.reload(); }
+        else toast('笺有新版本了', '刷新', () => { if (saveT) flush(); location.reload(); });
+      });
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     document.addEventListener('visibilitychange', () => {
