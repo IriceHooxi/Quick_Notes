@@ -13,12 +13,24 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const EASE = 'cubic-bezier(.22,.9,.25,1)';
 const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-const composing = e => e.isComposing || e.keyCode === 229;   // 中文输入法组字中
+// 中文输入法组字中。有的输入法（iOS 上常见）先结束组字、紧接着才发回车：刚结束组字的那一下回车也算在组字里，免得选词时把任务提交了
+let compEnd = 0;
+document.addEventListener('compositionend', () => { compEnd = performance.now(); }, true);
+const composing = e => e.isComposing || e.keyCode === 229 || performance.now() - compEnd < 60;
 
 const native = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge);
 const send = (type, payload = {}) => { if (native) window.webkit.messageHandlers.bridge.postMessage(JSON.stringify({ type, ...payload })); };
 const web = !native && !!window.__WEB__;   // 手机网页版（由同步服务器提供，见 server/）
 if (!native) document.body.classList.add(web ? 'web' : 'preview');
+// 手机上轻轻震一下（拿起、勾掉时）。iPhone 的网页不能直接调震动：点一下藏起来的「开关」样式复选框（iOS 18 起会带一下触感），别的手机用 vibrate
+const haptic = !web ? () => {} : () => {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(8); return; }
+    const l = document.createElement('label'), i = document.createElement('input');
+    i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i); l.style.display = 'none'; l.ariaHidden = 'true';
+    document.head.append(l); l.click(); l.remove();
+  } catch {}
+};
 
 // 日期：统一用本地日期字符串 YYYY-MM-DD，时间用“当天第几分钟”
 const pad = n => String(n).padStart(2, '0');
@@ -884,6 +896,7 @@ colsEl.addEventListener('pointerdown', e => {
 function armDrag() {   // 按住够久了：拿起来
   const d = drag; if (!d || d.armed) return;
   d.armed = true; d.x0 = d.x; d.y0 = d.y;
+  haptic();   // 手指按住够久：震一下，告诉你已经拿起来了
   dragMove();
 }
 colsEl.addEventListener('pointermove', e => {
@@ -1108,7 +1121,7 @@ function renderNowNext() {
 
 function makeGroup(g) {
   const head = g.inPop ? '' : '<header class="grp-h"></header>';
-  const add = g.kind === 'carry' ? '' : `<div class="add"><button class="add-btn" title="添加小任务">${I.plus}</button><span class="add-hint">添加小任务</span><input class="add-in" maxlength="200" placeholder="写下小任务，回车添加" spellcheck="false"></div>`;
+  const add = g.kind === 'carry' ? '' : `<div class="add"><button class="add-btn" title="添加小任务">${I.plus}</button><span class="add-hint">添加小任务</span><input class="add-in" maxlength="200" enterkeyhint="next" autocomplete="off" placeholder="写下小任务，回车添加" spellcheck="false"></div>`;
   return el(`<section class="grp${g.kind === 'carry' ? ' carry' : ''}">${head}<ul class="tl"></ul>${add}</section>`);
 }
 function fillGroup(n, g, instant) {
@@ -1185,7 +1198,7 @@ document.addEventListener('click', e => {
   const t = e.target, g = t.closest('.grp');
   if (!g || !g._g) return;
   const G = g._g;
-  if (t.closest('.chk')) { const li = t.closest('.task'); toggleTask(li.dataset.id, li, G); }
+  if (t.closest('.chk')) { const li = t.closest('.task'); toggleTask(li.dataset.id, li, G); haptic(); }
   else if (t.closest('.t-btn.del')) deleteTask(t.closest('.task').dataset.id);
   else if (t.closest('.t-btn.mv')) moveToToday([t.closest('.task').dataset.id]);
   else if (t.closest('[data-act="carry-all"]')) moveToToday(G.tasks.map(x => x.id));
@@ -1210,12 +1223,16 @@ document.addEventListener('focusout', e => {
     setTimeout(() => { if (document.activeElement !== t) t.closest('.add')?.classList.remove('adding'); }, 150);
 });
 document.addEventListener('dblclick', e => editText(e.target.closest('.tx-in')));   // 双击修改任务文字
-if (web) document.addEventListener('click', e => editText(e.target.closest('.tx-in')));   // 手机上没有双击：点一下文字就改
-function editText(tx) {
+if (web) document.addEventListener('click', e => editText(e.target.closest('.tx-in'), e));   // 手机上没有双击：点一下文字就改
+function editText(tx, tap) {
   if (!tx || tx.isContentEditable) return;
   const id = tx.closest('.task').dataset.id, orig = tx.textContent;
   tx.contentEditable = 'plaintext-only'; tx.focus();
-  getSelection().selectAllChildren(tx);
+  // 电脑上双击：全选，直接重打；手机上点一下：光标落在点的地方（全选会弹出系统的拷贝菜单，改一个字也不方便）
+  const r = tap && document.caretRangeFromPoint && document.caretRangeFromPoint(tap.clientX, tap.clientY), sel = getSelection();
+  if (r && tx.contains(r.startContainer)) { sel.removeAllRanges(); sel.addRange(r); }
+  else if (tap) { sel.selectAllChildren(tx); sel.collapseToEnd(); }
+  else sel.selectAllChildren(tx);
   let done = false;
   const finish = ok => {
     if (done) return; done = true;
@@ -1285,6 +1302,7 @@ function startTaskDrag() {
   d.slot = d.hs[d.from] + gap;                       // 别的行让位时挪多远
   d.grab = d.y0 - lt - d.tops[d.from];               // 按下时指针在这一行的什么高度：之后这一行和指针的相对位置不变
   d.list.classList.add('sorting'); d.li.classList.add('dragging'); document.body.classList.add('tdragging');
+  if (d.touch) haptic();
   moveTaskDrag();
 }
 function moveTaskDrag() {
@@ -1371,24 +1389,40 @@ function placePop(p, r, prefer) {
   p.style.setProperty('--ox', clamp(r.left + r.width / 2 - x, 0, w) + 'px');
   p.style.setProperty('--oy', clamp(r.top + 12 - y, 0, h) + 'px');
 }
+// 手机上卡片后面的一层薄暗：背后的东西退下去一点；点它就收起卡片，这一下点按不会漏到下面去（误勾任务、误建日程）
+function scrim(on) {
+  if (!web) return null;
+  let s = $('#scrim');
+  if (!s) {
+    s = el('<div class="scrim" id="scrim"></div>'); layer.prepend(s);
+    s.addEventListener('pointerdown', () => { s.classList.add('eat'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('eat'), 600); });
+    s.addEventListener('click', () => { clearTimeout(s._t); s.classList.remove('eat'); });
+  }
+  if (on != null) { s.style.opacity = ''; s.classList.toggle('on', on); }
+  return s;
+}
 function openPop(p, rect, prefer, extra) {
   closePop();
   layer.appendChild(p);
   placePop(p, rect, prefer);
-  if (web) sheetDrag(p);
+  if (web) { sheetDrag(p); scrim(true); }
   return (pop = { el: p, rect, prefer, ...extra });
 }
 function closePop() {
   if (!pop) return;
+  // 先让卡片里的输入框失去焦点：刚输入还没确认的时间这时生效（不然点外面关掉就丢了）；手机上键盘也跟着卡片一起收下去
+  if (pop.el.contains(document.activeElement)) document.activeElement.blur();
+  if (!pop) return;
   const p = pop; pop = null;
   if (p.onClose) p.onClose(p);
   const n = p.el;
+  scrim(false);
   if (n._dropY != null && motion) {   // 手机上被手指拖下去的卡片：从松手的位置接着滑下去
     n.style.pointerEvents = 'none';
-    n.animate([{ transform: `translateY(${n._dropY}px)` }, { transform: `translateY(${n.offsetHeight + 24}px)`, opacity: .5 }],
-      { duration: 220, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' }).onfinish = () => n.remove();
+    n.animate([{ transform: `translateY(${n._dropY}px)` }, { transform: `translateY(${n.offsetHeight + 24}px)` }],
+      { duration: 240, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'forwards' }).onfinish = () => n.remove();
   } else if (n._dropY != null) n.remove();
-  else { n.classList.add('out'); setTimeout(() => n.remove(), 170); }
+  else { n.classList.add('out'); setTimeout(() => n.remove(), web ? 300 : 170); }
   for (const b of $$('.ev.active')) b.classList.remove('active');
 }
 // 手指的速度（px/ms）：看最近约 80ms 走了多远，免得一两个抖动的点把“甩”判错；松手前停住超过 100ms 就当没在甩
@@ -1428,11 +1462,14 @@ function sheetDrag(p) {
     const y = t.clientY - s.y;
     s.vel.add(t.clientY); s.dy = y > 0 ? y : y / 4;
     p.style.transform = `translateY(${s.dy}px)`;
+    const sc = scrim(); if (sc) { sc.style.transition = 'none'; sc.style.opacity = clamp(1 - s.dy / p.offsetHeight, 0, 1); }   // 背后的薄暗跟着卡片一起淡
   }, { passive: false });
   const end = () => {
     const d = s; s = null;
     if (!d || !d.on) return;
+    const sc = scrim(); if (sc) sc.style.transition = '';
     if (pop && pop.el === p && (d.dy > p.offsetHeight / 3 || (d.vel.get() > .45 && d.dy > 24))) { p._dropY = d.dy; closePop(); return; }
+    if (sc) sc.style.opacity = '';
     p.style.transform = '';
     if (motion) p.animate([{ transform: `translateY(${d.dy}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.25,1.3,.45,1)' });
   };
@@ -1494,10 +1531,10 @@ function evPopHTML(ev, date) {
       <div class="pal-pad nodrag" title="左右：灰 ↔ 艳　上下：浅 ↔ 深"><canvas width="96" height="32"></canvas><i class="pal-dot"></i></div>
       <div class="pal-hue nodrag" title="色相"><i class="pal-knob"></i></div>
     </div>
-    <input class="pop-title" value="${esc(ev.title)}" placeholder="这段时间要做什么？" maxlength="80" spellcheck="false">
+    <input class="pop-title" enterkeyhint="done" autocomplete="off" value="${esc(ev.title)}" placeholder="这段时间要做什么？" maxlength="80" spellcheck="false">
     <div class="pop-when">
       <span class="pop-date">周${WD[d.getDay()]} · ${d.getMonth() + 1}月${d.getDate()}日</span>
-      <input class="tm-in" data-f="start" value="${hm(ev.start)}" maxlength="5" title="可直接输入，或滚轮 / ↑↓ 微调"><span>–</span><input class="tm-in" data-f="end" value="${hm(ev.end)}" maxlength="5" title="可直接输入，或滚轮 / ↑↓ 微调">
+      <input class="tm-in nodrag" data-f="start" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${hm(ev.start)}" maxlength="5" title="可直接输入，或滚轮 / ↑↓ 微调"><span>–</span><input class="tm-in nodrag" data-f="end" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${hm(ev.end)}" maxlength="5" title="可直接输入，或滚轮 / ↑↓ 微调">
       <span class="pop-dur">${dur(ev.end - ev.start)}</span>
     </div>
     <div class="seg rep-seg">${REPEATS.map(([r, n]) => `<button data-r="${r}" class="${rep === r ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -1520,7 +1557,8 @@ function openEvPop(evId, date, anchor, isNew = false) {
   flashGroup(st.key);
   bindEvPop(p);
   const note = p.querySelector('.pop-note'); autoGrow(note);
-  if (isNew) setTimeout(() => p.querySelector('.pop-title').focus(), 30);
+  // 新建的日程直接写标题。手机上要在这一下点按里同步聚焦，iOS 才会弹出键盘（放进定时器里就只聚焦、不出键盘）
+  if (isNew) { const t = p.querySelector('.pop-title'); if (web) t.focus({ preventScroll: true }); else setTimeout(() => t.focus(), 30); }
 }
 function onEvPopClose(p) {
   const ev = findEv(p.evId); if (!ev) return;
@@ -1719,7 +1757,41 @@ function bindEvPop(p) {
       e.preventDefault(); const ev = findEv(st.evId);
       apply((f === 'start' ? ev.start : ev.end) + (e.deltaY < 0 ? 15 : -15));
     }, { passive: false });
+    if (web) {   // 手机：按住时间上下滑，按 15 分钟一档调（往上滑变晚）；点一下还是弹出数字键盘直接输入
+      let sc = null;
+      inp.addEventListener('touchstart', e => {
+        sc = null;
+        if (e.touches.length !== 1 || document.activeElement === inp) return;
+        const ev = findEv(st.evId); if (!ev) return;
+        sc = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false, base: f === 'start' ? ev.start : ev.end, n: 0 };
+      }, { passive: true });
+      inp.addEventListener('touchmove', e => {
+        if (!sc) return;
+        const t = e.touches[0], dx = t.clientX - sc.x, dy = t.clientY - sc.y;
+        if (!sc.on) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if (Math.abs(dx) > Math.abs(dy)) { sc = null; return; }
+          sc.on = true; sc.y = t.clientY; inp.classList.add('scrub');
+        }
+        if (e.cancelable) e.preventDefault();
+        const n = Math.round((sc.y - t.clientY) / 16); if (n === sc.n) return;
+        const ev = findEv(st.evId); if (!ev) return;
+        const lo = f === 'start' ? 0 : ev.start + 15, hi = f === 'start' ? 1425 : 1440;
+        const v = clamp(n ? Math.round(sc.base / 15) * 15 + n * 15 : sc.base, lo, hi);
+        sc.n = n;
+        if (v !== (f === 'start' ? ev.start : ev.end)) { apply(v); haptic(); }
+      }, { passive: false });
+      const done = () => { if (sc && sc.on) inp.classList.remove('scrub'); sc = null; };
+      inp.addEventListener('touchend', e => { if (sc && sc.on && e.cancelable) e.preventDefault(); done(); });   // 滑过就不算点：不弹键盘
+      inp.addEventListener('touchcancel', done);
+      inp.addEventListener('focus', () => { if (!tipOnce('scrub')) toast('小提示：按住时间上下滑，可以按 15 分钟调'); }, { once: true });
+    }
   }
+}
+// 只提示一次的小技巧（记在本机）
+function tipOnce(k) {
+  try { if (localStorage.getItem('jian-tip-' + k)) return true; localStorage.setItem('jian-tip-' + k, '1'); } catch {}
+  return false;
 }
 function deleteEvent(evId, scope, date) {
   const ev = findEv(evId); if (!ev) return;
@@ -2020,6 +2092,37 @@ function swipeBack(from) {
   swipeStop(); swipeClear();
   if (motion) swipeAnims = swipeParts().map(n => n.animate([swipeKey(n, from), swipeKey(n, 0)], { duration: 340, easing: 'cubic-bezier(.25,1.2,.45,1)' }));
 }
+// 手机的软键盘：iOS 弹出键盘时页面不变矮，只是看得见的区域变小，还会把整页往上推（收起键盘后有时推回不来）。
+// 这里量出键盘多高（--kb）：贴底的卡片升到键盘上面；在纸上打字（改小任务、加小任务、随记）时整张纸缩到键盘上面；
+// 再把被推上去的页面拉回原位，正在输入的那一行要是被挡住，就把它所在的列表滚到看得见。
+let kbH = 0;
+function revealFocus() {
+  const a = document.activeElement; if (!a || a === document.body) return;
+  const box = scrollBox(a.parentElement); if (!box) return;
+  const r = a.getBoundingClientRect(), b = box.getBoundingClientRect(), m = 14;
+  if (r.bottom > b.bottom - m) box.scrollTop += Math.min(r.bottom - b.bottom + m, r.top - b.top - m);
+  else if (r.top < b.top + m) box.scrollTop -= b.top + m - r.top;
+}
+function setKb(k) {   // k：键盘挡住了底下多高（px），0 = 没有键盘
+  const inFrame = k > 0 && $('#frame').contains(document.activeElement), B = document.body.classList;
+  if (k === kbH && inFrame === B.contains('kb-in')) return;
+  kbH = k;
+  document.documentElement.style.setProperty('--kb', k + 'px');
+  B.toggle('kb', k > 0); B.toggle('kb-in', inFrame);
+  if (k) requestAnimationFrame(revealFocus);
+}
+function initKeyboard() {
+  const vv = window.visualViewport; if (!vv) return;
+  const fit = () => {
+    if (vv.scale > 1.01) return;   // 页面被放大着：不是键盘
+    const h = document.documentElement.clientHeight - vv.height;
+    setKb(h > 80 ? Math.round(h) : 0);
+    if (scrollY || vv.offsetTop) requestAnimationFrame(() => scrollTo(0, 0));
+  };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+  document.addEventListener('focusin', () => { requestAnimationFrame(fit); if (kbH) requestAnimationFrame(revealFocus); });
+  document.addEventListener('focusout', () => setTimeout(fit, 120));
+}
 function initDaySwipe() {
   const box = $('#todo');
   let s = null;
@@ -2307,9 +2410,11 @@ function init() {
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || performance.now() - s.t > 700) return;
       if (dx < 0 && s.atR) flipWeek(1); else if (dx > 0 && s.atL) flipWeek(-1);
     }, { passive: true });
-    initDaySwipe();
+    initDaySwipe(); initKeyboard();
     // iOS 要页面上有 touchstart 监听，按钮按下时的 :active（轻轻缩一下）才会显示出来
     document.addEventListener('touchstart', () => {}, { passive: true });
+    // 两指捏合不放大整页（周视图里的捏合由上面的脚本接管，调一屏几天）
+    document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
     $('#expandBtn').title = '周视图'; $('#miniBtn').title = '回到日视图';
     // 点了提醒通知：打开到那天、闪一下那个日程
     navigator.serviceWorker?.addEventListener('message', e => { if (e.data && e.data.type === 'focus') App.focus(e.data.date, e.data.id); });
@@ -2363,7 +2468,7 @@ window.App = {
   },
   // 供测试脚本使用
   _debug: { get data() { return data; }, set data(v) { data = normalize(v); renderAll(); }, ui, renderAll, createEvent, openEvPop, openSettings, toast, gotoWeek, selectDay, closePop, toggleMini, onMode,
-    today, nowMin, setTz, zoneOffset, zoneItems, undo, goToday, togglePin, blocks, dv, setDayView, fitHours, setDays, shift, addDays, get colw() { return colw; } },
+    setKb, today, nowMin, setTz, zoneOffset, zoneItems, undo, goToday, togglePin, blocks, dv, setDayView, fitHours, setDays, shift, addDays, get colw() { return colw; } },
 };
 
 init();

@@ -742,24 +742,50 @@ body.web #todo {
   padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 14px)
            calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 14px);
 }
+/* 软键盘（--kb：键盘挡住多高，由脚本量）：在纸上打字时整张纸缩到键盘上面，底部不用再给“小横条”留地方 */
+body.web.kb-in .frame { bottom: var(--kb); }
+body.web.kb-in #todo { padding-bottom: 6px; }
 body.web .seal-done { right: 156px; }   /* 头部右边有四个按钮和翻页箭头：落在日期和箭头之间 */
 body.web .todo-date { overflow-x: clip; }   /* 左右滑动换天时，日期只在两个箭头之间滑 */
+/* 整页不跟着两指捏合、双击放大（写成 :where，任何具体的规则都能覆盖它，比如周网格、调色盘） */
+:where(body.web), :where(body.web *) { touch-action: pan-x pan-y; }
 body.web button, body.web .ev, body.web .dv-col { touch-action: manipulation; }
 body.web input, body.web textarea, body.web [contenteditable], body.web .memo { font-size: 16px; }
 body.web .t-btn { opacity: .5; }   /* 没有悬停：删除按钮一直淡淡地露着 */
 body.web .dv-col { cursor: cell; }
+/* 小任务：字和编辑时一样大（16px，编辑时不会一下子变大），行距宽一点；勾选框和删除按钮的可点范围比看上去大，指尖好按 */
+body.web .task { font-size: 16px; padding: 5px 4px 5px 0; column-gap: 8px; }
+body.web .task .chk { margin-top: 0; }
+body.web .add { height: 34px; font-size: 15px; }
+body.web .grp-h { font-size: 13.5px; }
+body.web .chk, body.web .t-btn { position: relative; }
+body.web .chk::before { content: ''; position: absolute; inset: -9px -8px -9px -10px; }
+body.web .t-btn::before { content: ''; position: absolute; inset: -9px -8px; }
+/* 时间：按住上下滑在调的时候，框亮一点，提示正在调 */
+body.web .tm-in { touch-action: none; }
+.tm-in.scrub { background: var(--paper); box-shadow: 0 0 0 1.5px var(--ink-2); transform: scale(1.06); }
+.tm-in { transition: background .2s, box-shadow .2s, transform .2s var(--spring); }
+/* 卡片：从屏幕底下整张升上来（iOS 底部卡片的手感），收起时整张滑下去；有键盘时停在键盘上面 */
 body.web .pop {
   left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 8px); top: auto;
-  bottom: calc(env(safe-area-inset-bottom) + 8px); width: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
-  overflow-y: auto; border-radius: 16px; animation-name: sheetIn;
+  bottom: calc(max(env(safe-area-inset-bottom), var(--kb, 0px)) + 8px); width: auto;
+  max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 24px);
+  overflow-y: auto; overscroll-behavior: contain; border-radius: 16px;
+  animation: sheetIn .46s cubic-bezier(.32, .72, 0, 1);
+  transition: bottom .25s var(--ease), max-height .25s var(--ease);
 }
-body.web .pop.out { animation-name: sheetOut; }
-@keyframes sheetIn { from { opacity: 0; transform: translateY(28px); } }
-@keyframes sheetOut { to { opacity: 0; transform: translateY(18px); } }
+body.web .pop.out { animation: sheetOut .28s cubic-bezier(.4, 0, .9, .55) forwards; }
+@keyframes sheetIn { from { transform: translateY(calc(100% + 24px)); } }
+@keyframes sheetOut { to { transform: translateY(calc(100% + 24px)); } }
+/* 卡片后面的薄暗：随卡片淡入淡出；点它收起卡片 */
+#layer > .scrim { position: fixed; inset: 0; background: rgba(var(--shadow-c), .2); opacity: 0; pointer-events: none; transition: opacity .3s var(--ease); }
+#layer > .scrim.on, #layer > .scrim.eat { pointer-events: auto; }
+#layer > .scrim.on { opacity: 1; }
+:root[data-theme="ink"] #layer > .scrim { background: rgba(0, 0, 0, .38); }
 /* 卡片顶上的小横条：按住往下拖就能收起 */
 body.web .pop { padding-top: 20px; }
 body.web .pop::before { content: ''; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule); }
-body.web .toasts { bottom: calc(env(safe-area-inset-bottom) + 20px); }
+body.web .toasts { bottom: calc(max(env(safe-area-inset-bottom), var(--kb, 0px)) + 20px); }
 /* 设置里的提醒状态：一行小字，右边是「开启 / 试一下」 */
 .push-row { padding-top: 0; border-top: 0; }
 .push-row .push-st { flex: 1; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
