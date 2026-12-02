@@ -82,6 +82,9 @@ html, body {
   -webkit-user-select: none;
 }
 body.preview { background: #8a8174; }
+/* 字整体加粗一点：给每个字描一圈很细的边（按各自的字号算，所以写在每个元素上）。
+   文楷、宋体自带的只有常规体，用描边哪种字体都一样加粗；描边不改字宽，排版、量字宽都不受影响 */
+* { -webkit-text-stroke: var(--bold, .035em) currentColor; }   /* 试过 .022（看不太出）、.05（笔画糊在一起），.035 刚好 */
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 input, textarea { font: inherit; color: inherit; }
 ::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
