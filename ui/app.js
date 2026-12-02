@@ -1203,6 +1203,7 @@ document.addEventListener('click', e => {
   else if (t.closest('.t-btn.mv')) moveToToday([t.closest('.task').dataset.id]);
   else if (t.closest('[data-act="carry-all"]')) moveToToday(G.tasks.map(x => x.id));
   else if (t.closest('.add') && !t.closest('.add-in')) { const add = t.closest('.add'); add.classList.contains('adding') ? closeAdd(add) : openAdd(add); }
+  else if (t.closest('.grp-h.ev-link') && G.kind === 'ev' && web) openEvPop(G.evId, G.date, null);   // 手机日视图：点日程那一行的标题就编辑这个日程
   else if (t.closest('.grp-h.ev-link') && G.kind === 'ev' && !ui.mini) {
     const b = blocks.get(G.key);
     if (b) { revealBlock(b, G.occ.start); openEvPop(G.evId, G.date, b); }
@@ -1701,7 +1702,8 @@ function bindEvPop(p) {
   bindPalette(p, st);
   const title = p.querySelector('.pop-title');
   title.addEventListener('input', () => editEv(ev => { ev.title = title.value; }));
-  title.addEventListener('keydown', e => { if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); closePop(); } });
+  // 回车：电脑上写完标题就关掉浮层；手机上只收起键盘，卡片留着，接着调时间、颜色（往下拖或点外面再关）
+  title.addEventListener('keydown', e => { if (e.key === 'Enter' && !composing(e)) { e.preventDefault(); if (web) title.blur(); else closePop(); } });
   p.querySelector('.bell').addEventListener('click', e => {
     editEv(ev => { ev.remind = ev.remind === false; });
     e.currentTarget.classList.toggle('on', findEv(st.evId).remind !== false);
@@ -2188,7 +2190,7 @@ function setTab(tab) {
   for (const b of $$('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
   syncPanes();
   moveInd();
-  if (tab === 'memo') setTimeout(() => $('#memo').focus(), 60);
+  if (tab === 'memo' && !web) setTimeout(() => $('#memo').focus(), 60);   // 手机上不自动聚焦：切过去多半是要看，键盘一弹就挡住了
 }
 function moveInd() {
   const b = $(`#tabs button[data-tab="${ui.tab}"]`), ind = $('#tabs .ind');

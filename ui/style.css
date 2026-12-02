@@ -757,7 +757,9 @@ body.web .dv-col { cursor: cell; }
 body.web .task { font-size: 16px; padding: 5px 4px 5px 0; column-gap: 8px; }
 body.web .task .chk { margin-top: 0; }
 body.web .add { height: 34px; font-size: 15px; }
-body.web .grp-h { font-size: 13.5px; }
+body.web .grp-h { font-size: 13.5px; padding: 4px 0 6px; }
+body.web .grp-h.ev-link { transition: opacity .15s; }
+body.web .grp-h.ev-link:active { opacity: .55; }   /* 点日程标题行编辑日程：按下时淡一下 */
 body.web .chk, body.web .t-btn { position: relative; }
 body.web .chk::before { content: ''; position: absolute; inset: -9px -8px -9px -10px; }
 body.web .t-btn::before { content: ''; position: absolute; inset: -9px -8px; }
